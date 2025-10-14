@@ -14,12 +14,13 @@
 3. Link to your presentation (google slides, canva, etc.) <br>
 
 ## Abstract
-The abstract is a SHORT description of your project in NO MORE than 10 sentences. <br>
-A good abstract contains:
-- Introduction (up to 3 sentences)
-- Methods (up to 3 sentences)
-- Expected results (up to 3 sentences)
-- Conclusion (1 sentence)
+O **shell.ia** é um shell com IA integrada que oferece um ambiente sandbox para manipular a API do sistema operacional de forma fácil e segura. Seu diferencial é permitir que o usuário descreva operações de um shell em linguagem natural, sem a necessidade de dominar a sintaxe de um shell tradicional.
+
+O sistema usa modelos de processamento de linguagem natural para interpretar prompts e mapear ações para chamadas à API do SO, com validações semânticas e conversão para comandos executáveis. A execução ocorre em um sandbox isolado com políticas de segurança, controle de permissões e logs para auditoria.
+
+Esperamos que os usuários possam realizar tarefas comuns (listar arquivos, buscar conteúdo, mover ou copiar itens, executar scripts, etc) de modo mais intuitivo, reduzindo erros de sintaxe, acelerando fluxos de trabalho e diminuindo as barreiras de uso do shell. Esperamos também que o shell tenha operações previsíveis, seguras e auditáveis, impedindo a execução de código perigoso e inseguro (como "rm -rf /")), fornecendo respostas contextualizadas da IA.
+
+O **shell.ia** torna a interação com terminais mais acessível e natural, expandindo possibilidades de automação sem comprometer a segurança, democratizando o uso do shell e permitindo que pessoas leigas possam aprender mais sobre o funcionamento do sistema operacional.
 
 ## Introduction
 An introduction contains the following parts: <br>
