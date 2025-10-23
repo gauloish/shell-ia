@@ -9,7 +9,7 @@
 202301476 - Monik Alves da Costa <br>
 
 ## Presentations
-1. Link to your presentation (google slides, canva, etc.) <br>
+1. [Introdução](https://www.canva.com/design/DAG2jAl5vCY/4cS_l3-x-40Vt-YlIEJh9g/edit) <br>
 2. Link to your presentation (google slides, canva, etc.) <br>
 3. Link to your presentation (google slides, canva, etc.) <br>
 
@@ -23,10 +23,14 @@ Esperamos que os usuários possam realizar tarefas comuns (listar arquivos, busc
 O **shell.ia** torna a interação com terminais mais acessível e natural, expandindo possibilidades de automação sem comprometer a segurança, democratizando o uso do shell e permitindo que pessoas leigas possam aprender mais sobre o funcionamento do sistema operacional.
 
 ## Introduction
-An introduction contains the following parts: <br>
-- **Motivation:** This is where you introduce the idea behind your project to a LEIGO person (*a.k.a., "vender o peixe"*). A top-down narrative is to be preferred, where the discussion starts from a broader description of the topic to the more detailed paradigms, experiments, applications or phenomena that will be studied.
-- **Literature review:** Search the topic within REFERENCES from, AT LEAST, five sources. ***The records should be useful for the Discussion Section!***. Use trustful resources, for instance, Google Scholar or peer-reviewed media (blogs, books, online publications, etc.)
-- **Project goal(s):** What is/are the purpose(s) of your project that you will be working on during the next five weeks? Examples: to learn a new concept, to experiment with specific software stack, to analyze  current state of the art, ...
+- **Motivation:** A motivação do projeto Shell-IA é tornar a interação com o terminal mais acessível, intuitiva e eficiente. Muitos usuários encontram dificuldades em lembrar e utilizar corretamente os comandos e suas sintaxes no shell tradicional. Com a integração de inteligência artificial, o Shell-IA busca eliminar essa barreira, permitindo que o usuário se comunique em linguagem natural, sem precisar conhecer comandos específicos. Dessa forma, o terminal se torna uma ferramenta mais amigável e inclusiva, capaz de interpretar intenções e executar ações de forma inteligente, unindo a praticidade da linguagem humana ao poder dos sistemas de linha de comando.
+- **Literature review:** Abaixo, temos algumas referências encontradas na literatura:
+  - https://github.com/BuilderIO/ai-shell
+  - https://github.com/microsoft/Codex-CLI
+  - https://github.com/ricklamers/shell-ai
+  - https://github.com/TheR1D/shell_gpt
+  - https://medium.com/thesecmaster/bring-ai-on-your-terminal-learn-how-to-integrate-your-terminal-with-ai-using-shell-gpt-daf5194a914a#d3c3
+- **Project goal(s):** Ao realizar este projeto, queremos consolidar nosso entendimento sobre os fundamentos de sistemas operacionais — como processos, threads, gerenciamento de memória, sistemas de arquivos e chamadas de sistema — enquanto aplicamos tais conceitos ao ambiente shell, explorando como o sistema operacional interpreta, agenda, executa e gerencia comandos; além disso, queremos aprimorar nossas habilidades práticas em interagir com o kernel e o usuário (por meio de chamadas ao sistema, abstracções de shell, permissões de acesso) e desenvolver a capacidade de diagnosticar e otimizar execuções, garantindo que o shell-IA se integre de modo seguro e eficiente ao ambiente de sistema.
 
 ## Methods
 - **Dataset:** Describe your data or experiments to run. Were those collected or taken from literature? Running an EDA (Exploratory Data Analysis) also helps to describe data.
