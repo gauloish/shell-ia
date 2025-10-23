@@ -6,7 +6,7 @@
 202301444 - Gabriel Soares Vieria <br>
 202301467 - Luiz Guilherme Dias Catulio <br>
 202301473 - Matheus Guilherme de Oliveira Moreno <br>
-202301476 - Monik Alves da Costa <br>
+202301476 - Monik Alves da Costa <br> 
 
 ## Presentations
 1. [Introdução](https://www.canva.com/design/DAG2jAl5vCY/4cS_l3-x-40Vt-YlIEJh9g/edit) <br>
