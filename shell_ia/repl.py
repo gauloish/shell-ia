@@ -5,6 +5,7 @@ from prompt_toolkit.history import FileHistory
 from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.styles import Style
 
+
 def start_loop():
     """Inicia o loop principal do REPL."""
 
