@@ -5,8 +5,10 @@ from prompt_toolkit.history import FileHistory
 from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.styles import Style
 
+from shell_ia.state import ShellState
 
-def start_loop():
+
+def start_loop(state: ShellState):
     """Inicia o loop principal do REPL."""
 
     console = Console()
@@ -31,12 +33,12 @@ def start_loop():
 
     while True:
         try:
-            cwd = "~"
+            cwd = state.get_cwd()
 
             prompt_message = [
                 ("class:prompt.shell", "shell-ia"),
                 ("class:prompt.separator", ":"),
-                ("class:prompt.path", f"({cwd})"),
+                ("class:prompt.path", f"({str(cwd)})"),
                 ("class:prompt.dollar", "$ "),
             ]
 
