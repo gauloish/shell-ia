@@ -33,7 +33,7 @@ def start_loop(state: ShellState):
 
     while True:
         try:
-            cwd = state.get_cwd()
+            cwd = state.get_display_cwd()
 
             prompt_message = [
                 ("class:prompt.shell", "shell-ia"),
