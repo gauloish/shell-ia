@@ -13,6 +13,9 @@ class ShellState:
     def get_cwd(self) -> Path:
         return self.cwd
 
+    def reset_cwd(self):
+        self.cwd = Path.cwd()
+
     def resolve_path(self, user_path: str) -> Path:
         expanded_path = Path(user_path).expanduser()
 
