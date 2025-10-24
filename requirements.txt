@@ -1,1 +1,3 @@
 docstring-parser
+rich
+prompt_toolkit
