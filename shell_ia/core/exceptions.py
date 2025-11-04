@@ -1,5 +1,3 @@
-from shell_ia.utils import style_text
-
 MESSAGE_DEFAULT = "Um problema inesperado ocorreu no Shell-IA."
 
 
