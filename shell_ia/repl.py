@@ -6,13 +6,25 @@ from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.styles import Style
 
 from shell_ia.state import ShellState
+from shell_ia.utils import style_text
+from shell_ia.wrappers import (
+    ListItemsCommand,
+    ChangeDirectoryCommand,
+)
+
+COMMAND_REGISTRY = [
+    ListItemsCommand(),
+    ChangeDirectoryCommand(),
+]
+
+COMMAND_MAP = {cmd.name: cmd for cmd in COMMAND_REGISTRY}
 
 
 def start_loop(state: ShellState):
     """Inicia o loop principal do REPL."""
 
     console = Console()
-    console.print("[bold green]Bem-vindo ao Shell-IA![/bold green]\n")
+    console.print(style_text("Bem-vindo ao Shell-IA!", "bold green"))
 
     history_file_path = Path.home() / ".shell_ia_history"
     history = FileHistory(history_file_path)
@@ -43,7 +55,7 @@ def start_loop(state: ShellState):
             ]
 
             placeholder = [
-                ("class:placeholder", "Peça ao Shell-IA...")
+                ("class:placeholder", "Peça ao alfa-IA...para mogar os betinhas")
             ]
 
             user_input = session.prompt(
@@ -56,4 +68,4 @@ def start_loop(state: ShellState):
         except EOFError:
             break
 
-    console.print("[bold yellow]Saindo...[/bold yellow]")
+    console.print(style_text("Saindo...", "bold yellow"))

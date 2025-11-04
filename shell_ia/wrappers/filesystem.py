@@ -1,86 +1,130 @@
-import os
-from datetime import datetime
-from pathlib import Path
+# Em shell_ia/wrappers/filesystem.py
+
+from rich.console import Console
+from rich.table import Table
+from rich.panel import Panel
+from rich.columns import Columns
 from shell_ia.core.command import BaseCommand
 from shell_ia.state import ShellState
+from shell_ia.core.exceptions import ShellIAError
+from shell_ia.utils.format import style_text
+from ._fs_impl import list_items_logic, _format_permissions
 
 
 class ListItemsCommand(BaseCommand):
-    """Implementa o comando 'ls'."""
+    """
+    Implementa o comando 'ls' / 'dir'. Lista conteúdo de um diretório.
+    """
     name = "list_items"
 
-    def execute(self,
-                state: ShellState,
+    def execute(self, state: ShellState,
+                console: Console,
                 path: str = '.',
-                show_hidden: bool = False,
-                detailed: bool = False):
+                detailed: bool = False,
+                show_hidden: bool = False):
         """
         Lista arquivos e diretórios em um caminho específico.
-
+        
         Args:
-            path (str): O caminho do diretório a ser listado. O padrão é '.'.
-            show_hidden (bool): Se True, mostra arquivos e pastas ocultos.
-            detailed (bool): Se True, mostra uma lista detalhada (formato longo).
+            state (ShellState): Estado do shell.
+            console (Console): Console Rich para formatação de saída.
+            path (str): O caminho do diretório a ser listado. Padrão é '.'.
+            detailed (bool): Se True, mostra formato longo com detalhes (ls -l).
+            show_hidden (bool): Se True, mostra arquivos e pastas ocultos (ls -a).
         """
-        resolved_path = state.resolve_path(path)
-
         try:
-            return self.list_items(Path(resolved_path), show_hidden, detailed)
-        except Exception as e:
-            return f"Erro ao listar '{resolved_path}': {e}"
+            # 1. Resolução e Validação do Caminho
+            resolved_path = state.resolve_path(path)
+            
+            if not resolved_path.exists():
+                raise ShellIAError(f"O diretório '{path}' não existe.")
+            
+            if not resolved_path.is_dir():
+                # Se for um arquivo, não listamos, apenas mostramos a informação do arquivo em si
+                file_info = list_items_logic(resolved_path.parent, show_hidden=True)
+                # Opcional: Implementar uma exibição de arquivo único aqui
+                self._print_simple_list(resolved_path.parent, console, file_info, highlight_name=resolved_path.name)
+                return
 
-    def list_items(self, directory_path: Path, show_hidden: bool = False, detailed: bool = False):
-        if not directory_path.is_dir():
-            raise ValueError("Caminho não é um diretório")
-
-        items = []
-
-        for name in os.listdir(directory_path):
-            if not show_hidden and name.startswith("."):
-                continue
-
-            stat = os.stat(directory_path / name)
-
-            item = {
-                "name": name,
-                "mode": "Diretório" if os.stat.S_ISDIR(stat.st_mode) else "Arquivo"
-            }
-
+            # 2. Executa a Lógica (coleta os dados)
+            items_data = list_items_logic(resolved_path, show_hidden)
+            
+            # 3. Formatação da Saída (Usando Rich)
             if detailed:
-                item["size"] = f"{stat.st_size} bytes"
-                item["time"] = datetime.fromtimestamp(stat.st_mtime).strftime("%d de %B de %Y às %Hh:%M")
+                self._print_detailed_list(resolved_path, console, items_data)
+            else:
+                self._print_simple_list(resolved_path, console, items_data)
 
-            items.append(item)
+        except PermissionError as e:
+            # Lança a exceção customizada para o Executor
+            raise PermissionDeniedError(f"Acesso negado para listar o diretório '{path}'.")
+        except PathNotFoundError:
+             # A exceção é lançada acima se não existir, e aqui é tratada pelo executor
+             raise
+        except Exception as e:
+            # Captura exceções genéricas (ex: problemas no I/O)
+            raise CommandExecutionError(f"Falha inesperada ao listar itens: {e}")
 
-        sizes = {
-            "mode": len("Tipo"),
-            "name": len("Nome"),
-            "size": len("Tamanho"),
-            "time": len("Data de Modificação"),
-        }
+    # --- Métodos de Formatação (Internal View Logic) ---
 
-        for item in items:
-            for key, value in item.items():
-                sizes[key] = max(sizes.get(key, 0), len(value))
+    def _get_item_style(self, item_data: Dict[str, Any]) -> str:
+        """Determina a cor e o ícone com base no tipo de arquivo."""
+        if item_data['is_dir']:
+            return ":file_folder: [bold blue]", "[bold blue]"
+        if item_data['is_symlink']:
+            return ":link: [cyan]", "[cyan]"
+        # Podemos adicionar mais lógica aqui (ex: .py é amarelo)
+        return ":page_facing_up: [white]", "[white]"
 
-        for i in range(len(items)):
-            for key, value in item.items():
-                items[i][key] += " "*(sizes[key] - len(items[i][key]))
+    def _print_simple_list(self, path: pathlib.Path, console: Console, items_data: List[Dict], highlight_name: str | None = None):
+        """Imprime a lista de arquivos em colunas (ls simples)."""
+        items_output = []
+        for item in items_data:
+            icon_style, text_style = self._get_item_style(item)
+            
+            name_to_style = item['name']
+            if highlight_name and item['name'] == highlight_name:
+                 text_style = "bold yellow on default" # Destaca o arquivo único
 
-        out = ["Tipo", "Nome"]
+            # Usamos style_text para segurança
+            styled_name = style_text(name_to_style, text_style)
+            items_output.append(f"{icon_style} {styled_name}")
+        
+        # O Panel e Columns criam uma saída responsiva e organizada
+        console.print(Panel(
+            Columns(items_output, equal=True, width=15),
+            title=f"Conteúdo de [green]{path}[/green]",
+            border_style="dim"
+        ))
 
-        if detailed:
-            out.extend(["Tamanho", "Data de Modificação"])
 
-        for i in range(len(out)):
-            out[i] += " "*(sizes[out[i]] - len(out[i]))
+    def _print_detailed_list(self, path: pathlib.Path, console: Console, items_data: List[Dict]):
+        """Imprime a lista detalhada em formato de tabela (ls -l)."""
+        from rich.table import Table
 
-        out = "\n".join(items)
+        table = Table(
+            title=f"Detalhes de [green]{path}[/green]", 
+            show_header=True, 
+            header_style="bold magenta", 
+            border_style="dim"
+        )
+        
+        # Define as colunas
+        table.add_column("Permissões", style="dim", width=12)
+        table.add_column("Tamanho", justify="right", style="cyan", width=10)
+        table.add_column("Data Mod.", style="magenta", width=15)
+        table.add_column("Nome", style="bold", no_wrap=True)
 
-        for item in items:
-            for key, value in item.items():
-                out += f"{value} "
-
-            out += "\n"
-
-        return out
+        for item in items_data:
+            # Obtém o estilo visual do nome
+            icon_style, text_style = self._get_item_style(item)
+            
+            # Formata a linha
+            table.add_row(
+                _format_permissions(item['mode']),
+                style_text(str(item['size']), "dim cyan"),
+                item['modified'],
+                f"{icon_style} {style_text(item['name'], text_style)}",
+            )
+                
+        console.print(table)
