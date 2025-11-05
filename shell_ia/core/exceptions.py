@@ -32,3 +32,9 @@ class SymbolicLinkLoopError(ShellIAError):
     def __init__(self, path: str | Path):
         self.message = f"Loop de link simbólico detectado no caminho \"{path}\""
         super().__init__(self.message)
+
+
+class ExpandPathError(ShellIAError):
+    def __init__(self, path: str | Path):
+        self.message = f"Não foi possível expandir o caminho \"{path}\""
+        super().__init__(self.message)

@@ -7,6 +7,7 @@ from shell_ia.core import (
     PathNotDirectoryError,
     PermissionDeniedError,
     SymbolicLinkLoopError,
+    ExpandPathError,
 )
 
 
@@ -116,7 +117,7 @@ class ShellState:
             path (str): Caminho a ser resolvido
 
         Raises:
-            ShellIAError: Lançada quando ocorre algum erro ao expandir o caminho
+            ExpandPathError: Lançada quando não for possível expandir o caminho
             SymbolicLinkLoopError: Lançada quando o caminho contém um loop de link simbólico
             PermissionDeniedError: Lançada quando o acesso ao caminho for negado
             ShellIAError: Lançada quando ocorrer alguma falha inesperada
@@ -127,7 +128,7 @@ class ShellState:
         try:
             expanded_path = Path(path).expanduser()
         except Exception:
-            raise ShellIAError()
+            raise ExpandPathError(path)
 
         try:
             if expanded_path.is_absolute():

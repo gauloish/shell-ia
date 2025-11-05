@@ -4,6 +4,7 @@ from .exceptions import (
     PathNotDirectoryError,
     PermissionDeniedError,
     SymbolicLinkLoopError,
+    ExpandPathError,
 )
 
 from .command import (
@@ -16,5 +17,6 @@ __all__ = [
     "PathNotDirectoryError",
     "PermissionDeniedError",
     "SymbolicLinkLoopError",
-    "BaseCommand"
+    "ExpandPathError",
+    "BaseCommand",
 ]
