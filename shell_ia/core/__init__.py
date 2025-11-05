@@ -1,7 +1,7 @@
 from .exceptions import (
     ShellIAError,
     PathNotFoundError,
-    PathNotDirectoryError,
+    PathNotADirectoryError,
     PermissionDeniedError,
     SymbolicLinkLoopError,
     ExpandPathError,
@@ -14,7 +14,7 @@ from .command import (
 __all__ = [
     "ShellIAError",
     "PathNotFoundError",
-    "PathNotDirectoryError",
+    "PathNotADirectoryError",
     "PermissionDeniedError",
     "SymbolicLinkLoopError",
     "ExpandPathError",

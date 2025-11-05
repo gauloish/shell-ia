@@ -4,7 +4,7 @@ from pathlib import Path
 from shell_ia.core import (
     ShellIAError,
     PathNotFoundError,
-    PathNotDirectoryError,
+    PathNotADirectoryError,
     PermissionDeniedError,
     SymbolicLinkLoopError,
     ExpandPathError,
@@ -52,7 +52,7 @@ class ShellState:
             raise PathNotFoundError(path)
 
         if not target_path.is_dir():
-            raise PathNotDirectoryError(path)
+            raise PathNotADirectoryError(path)
 
         try:
             os.chdir(target_path)

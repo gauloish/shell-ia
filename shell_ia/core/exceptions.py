@@ -22,7 +22,7 @@ class PermissionDeniedError(ShellIAError):
         super().__init__(self.message)
 
 
-class PathNotDirectoryError(ShellIAError):
+class PathNotADirectoryError(ShellIAError):
     def __init__(self, path: str | Path):
         self.message = f"O caminho \"{path}\" não é um diretório"
         super().__init__(self.message)
