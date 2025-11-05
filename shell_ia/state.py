@@ -7,28 +7,32 @@ class ShellState:
     def __init__(self):
         try:
             self.cwd = Path.cwd()
-        except FileNotFoundError:
-            self.cwd = Path.home()
+        except (FileNotFoundError, PermissionError, OSError):
+            try:
+                self.cwd = Path.home()
+            except Exception:
+                self.cwd = Path("/")
+
             os.chdir(self.cwd)
 
     def get_cwd(self) -> Path:
         return self.cwd
 
-    def set_cwd(self, user_path: str):
-        target_path = self.resolve_path(user_path)
+    def set_cwd(self, path: str):
+        target_path = self.resolve_path(path)
 
         if not target_path.exists():
-            raise ShellIAError(f"O caminho \"{user_path}\" não foi encontrado.")
+            raise ShellIAError(f"O caminho \"{path}\" não foi encontrado.")
 
         if not target_path.is_dir():
-            raise ShellIAError(f"O caminho \"{user_path}\" não é um diretório.")
+            raise ShellIAError(f"O caminho \"{path}\" não é um diretório.")
 
         try:
             os.chdir(target_path)
             self.cwd = target_path
 
         except PermissionError:
-            raise ShellIAError(f"Permissão negada para acessar \"{user_path}\".")
+            raise ShellIAError(f"Permissão negada para acessar \"{path}\".")
 
         except Exception:
             raise ShellIAError()
@@ -57,14 +61,33 @@ class ShellState:
     def reset_cwd(self):
         try:
             self.cwd = Path.cwd()
-        except FileNotFoundError:
-            self.cwd = Path.home()
+        except (FileNotFoundError, PermissionError, OSError):
+            try:
+                self.cwd = Path.home()
+            except Exception:
+                self.cwd = Path("/")
+
             os.chdir(self.cwd)
 
-    def resolve_path(self, user_path: str) -> Path:
-        expanded_path = Path(user_path).expanduser()
+    def resolve_path(self, path: str) -> Path:
+        try:
+            expanded_path = Path(path).expanduser()
+        except Exception:
+            raise ShellIAError()
 
-        if expanded_path.is_absolute():
-            return expanded_path.resolve(strict=False)
+        try:
+            if expanded_path.is_absolute():
+                resolved_path = expanded_path.resolve(strict=False)
+            else:
+                resolved_path = (self.cwd / expanded_path).resolve(strict=False)
 
-        return (self.cwd / expanded_path).resolve(strict=False)
+            return resolved_path
+
+        except RuntimeError:
+            raise ShellIAError(f"Loop de link simbólico detectado no caminho \"{path}\".")
+
+        except PermissionError:
+            raise ShellIAError(f"Permissão negada ao resolver o caminho \"{path}\".")
+
+        except Exception:
+            raise ShellIAError()
