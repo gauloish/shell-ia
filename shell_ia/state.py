@@ -1,10 +1,19 @@
 import os
 from pathlib import Path
-from shell_ia.core import ShellIAError
+
+from shell_ia.core import (
+    ShellIAError,
+    PathNotFoundError,
+    PathNotDirectoryError,
+    PermissionDeniedError,
+    SymbolicLinkLoopError,
+)
 
 
 class ShellState:
     def __init__(self):
+        """Inicializa o caminho do diretório de trabalho atual do shell
+        """
         try:
             self.cwd = Path.cwd()
         except (FileNotFoundError, PermissionError, OSError):
@@ -16,28 +25,55 @@ class ShellState:
             os.chdir(self.cwd)
 
     def get_cwd(self) -> Path:
+        """Retorna o caminho do diretório atual do shell
+
+        Returns:
+            Path: Caminho do diretório atual
+        """
         return self.cwd
 
     def set_cwd(self, path: str):
+        """Atualiza o caminho do diretório de trabalho atual do shell
+        com um novo caminho e move o processo para esse novo diretório
+
+        Args:
+            path (str): Novo caminho do diretório de trabalho atual
+
+        Raises:
+            PathNotFoundError: Lançada quando o caminho não for encontrado
+            PathNotDirectoryError: Lançada quando o caminho não for um diretório
+            PermissionDeniedError: Lançada quando não houver permissão para acessar o caminho
+            ShellIAError: Lançada quando ocorrer alguma falha inesperada
+        """
         target_path = self.resolve_path(path)
 
         if not target_path.exists():
-            raise ShellIAError(f"O caminho \"{path}\" não foi encontrado.")
+            raise PathNotFoundError(path)
 
         if not target_path.is_dir():
-            raise ShellIAError(f"O caminho \"{path}\" não é um diretório.")
+            raise PathNotDirectoryError(path)
 
         try:
             os.chdir(target_path)
             self.cwd = target_path
 
         except PermissionError:
-            raise ShellIAError(f"Permissão negada para acessar \"{path}\".")
+            raise PermissionDeniedError(path)
 
         except Exception:
             raise ShellIAError()
 
     def get_display_cwd(self, short: bool = True) -> str:
+        """Retorna uma visualização formatada do caminho
+        do diretório de trabalho atual do shell
+
+        Args:
+            short (bool, optional): Se True, a home é encurtada para "~". Defaults to True.
+
+        Returns:
+            str: A visualização formatada do caminho do caminho
+            do diretório de trabalho atual do shell
+        """
         if not short:
             return str(self.cwd)
 
@@ -59,6 +95,9 @@ class ShellState:
             return str(self.cwd)
 
     def reset_cwd(self):
+        """Atualiza o caminho do diretório de trabalho atual do shell
+        para o diretório atual do processo
+        """
         try:
             self.cwd = Path.cwd()
         except (FileNotFoundError, PermissionError, OSError):
@@ -70,6 +109,21 @@ class ShellState:
             os.chdir(self.cwd)
 
     def resolve_path(self, path: str) -> Path:
+        """Resolve um caminho com base no caminho
+        do diretório de trabalho atual do shell
+
+        Args:
+            path (str): Caminho a ser resolvido
+
+        Raises:
+            ShellIAError: Lançada quando ocorre algum erro ao expandir o caminho
+            SymbolicLinkLoopError: Lançada quando o caminho contém um loop de link simbólico
+            PermissionDeniedError: Lançada quando o acesso ao caminho for negado
+            ShellIAError: Lançada quando ocorrer alguma falha inesperada
+
+        Returns:
+            Path: Retorna o caminho resolvido
+        """
         try:
             expanded_path = Path(path).expanduser()
         except Exception:
@@ -84,10 +138,10 @@ class ShellState:
             return resolved_path
 
         except RuntimeError:
-            raise ShellIAError(f"Loop de link simbólico detectado no caminho \"{path}\".")
+            raise SymbolicLinkLoopError(path)
 
         except PermissionError:
-            raise ShellIAError(f"Permissão negada ao resolver o caminho \"{path}\".")
+            raise PermissionDeniedError(path)
 
         except Exception:
             raise ShellIAError()
