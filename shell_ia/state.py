@@ -20,7 +20,7 @@ class ShellState:
         except (FileNotFoundError, PermissionError, OSError):
             try:
                 self.cwd = Path.home()
-            except Exception:
+            except RuntimeError:
                 self.cwd = Path("/")
 
             os.chdir(self.cwd)
@@ -49,20 +49,26 @@ class ShellState:
         target_path = self.resolve_path(path)
 
         if not target_path.exists():
-            raise PathNotFoundError(path)
+            raise PathNotFoundError(target_path)
 
         if not target_path.is_dir():
-            raise PathNotADirectoryError(path)
+            raise PathNotADirectoryError(target_path)
 
         try:
             os.chdir(target_path)
             self.cwd = target_path
 
         except PermissionError:
-            raise PermissionDeniedError(path)
+            raise PermissionDeniedError(target_path)
+        
+        except FileNotFoundError:
+            raise PathNotFoundError(target_path)
 
-        except Exception:
-            raise ShellIAError()
+        except NotADirectoryError:
+            raise PathNotADirectoryError(target_path)
+
+        except OSError:
+            raise ShellIAError(f"Falha inesperada ao mudar o diretório de trabalho para \"{target_path}\"")
 
     def get_display_cwd(self, short: bool = True) -> str:
         """Retorna uma visualização formatada do caminho
@@ -92,7 +98,7 @@ class ShellState:
             except ValueError:
                 return str(self.cwd)
 
-        except Exception:
+        except (RuntimeError, OSError):
             return str(self.cwd)
 
     def reset_cwd(self):
@@ -104,7 +110,7 @@ class ShellState:
         except (FileNotFoundError, PermissionError, OSError):
             try:
                 self.cwd = Path.home()
-            except Exception:
+            except RuntimeError:
                 self.cwd = Path("/")
 
             os.chdir(self.cwd)
@@ -127,7 +133,7 @@ class ShellState:
         """
         try:
             expanded_path = Path(path).expanduser()
-        except Exception:
+        except RuntimeError:
             raise ExpandPathError(path)
 
         try:
@@ -143,6 +149,3 @@ class ShellState:
 
         except PermissionError:
             raise PermissionDeniedError(path)
-
-        except Exception:
-            raise ShellIAError()
