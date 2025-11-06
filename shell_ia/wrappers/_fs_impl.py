@@ -181,16 +181,25 @@ def get_item_size(path: Path) -> int:
     return size
 
 
-def get_item_info(path: Path) -> Dict[str, Any]:
+def get_item_info(path: Path, detailed: bool) -> Dict[str, Any]:
     """Obtém as estatísticas do diretório/arquivo
 
     Args:
         path (Path): Caminho do diretório/arquivo
+        detailed (bool): Se True, as estatísticas serão detalhadas
 
     Returns:
         Dict[str, Any]: Estatísticas do diretório/arquivo
     """
     info = path.stat()
+
+    if not detailed:
+        return {
+            "name": path.name,
+            "is_dir": path.is_dir(),
+            "is_symlink": path.is_symlink(),
+        }
+
     modified_time = datetime.fromtimestamp(info.st_mtime)
 
     return {
@@ -204,11 +213,12 @@ def get_item_info(path: Path) -> Dict[str, Any]:
     }
 
 
-def list_items(path: Path, show_hidden: bool) -> List[Dict[str, Any]]:
+def list_items(path: Path, detailed: bool, show_hidden: bool) -> List[Dict[str, Any]]:
     """Gera uma lista com as informações dos items em um caminho específico
 
     Args:
         path (pathlib.Path): Caminho dado
+        detailed (bool): Se True, as informações serão detalhadas
         show_hidden (bool): Se True, mostra arquivos e pastas ocultas
 
     Returns:
@@ -222,14 +232,14 @@ def list_items(path: Path, show_hidden: bool) -> List[Dict[str, Any]]:
                 continue
 
             try:
-                info = get_item_info(item)
+                info = get_item_info(item, detailed)
                 items_data.append(info)
             except Exception:
                 continue
     else:
         if show_hidden or not path.name.startswith('.'):
             try:
-                info = get_item_info(path)
+                info = get_item_info(path, detailed)
                 items_data.append(info)
             except Exception:
                 pass
