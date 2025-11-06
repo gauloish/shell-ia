@@ -236,6 +236,21 @@ def list_items(path: Path, detailed: bool, show_hidden: bool) -> List[Dict[str, 
                 items_data.append(info)
             except Exception:
                 continue
+        
+        if show_hidden:
+            try:
+                info = get_item_info(path, detailed)
+                info["name"] = "."
+                items_data.append(info)
+            except Exception:
+                pass
+
+            try:
+                info = get_item_info(path.parent, detailed)
+                info["name"] = ".."
+                items_data.append(info)
+            except Exception:
+                pass
     else:
         if show_hidden or not path.name.startswith('.'):
             try:
@@ -247,9 +262,3 @@ def list_items(path: Path, detailed: bool, show_hidden: bool) -> List[Dict[str, 
     items_data.sort(key=lambda x: (not x["is_dir"], x["name"].lower()))
 
     return items_data
-
-
-# Adicionar uma função de formatação de permissões seria um bom toque
-def _format_permissions(mode: int) -> str:
-    # Apenas um placeholder simples, a lógica completa é complexa
-    return "drwxr-xr-x" if os.path.isdir(mode) else "-rw-r--r--"
