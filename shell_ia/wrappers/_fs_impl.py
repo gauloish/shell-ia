@@ -1,11 +1,67 @@
 import os
 import stat
+import time
 from pathlib import Path
 from collections import deque
 from datetime import datetime
 from typing import List, Dict, Any
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from multiprocessing import cpu_count
+
+
+DIRECTORY_SIZE_CACHE = {}
+SIZE_CACHE_VALIDATE_TIME = 300
+
+
+def update_directory_size_cache(path: Path, size: int):
+    """Atualiza a cache do caminho do diretório
+
+    Args:
+        path (Path): Caminho do diretório
+        size (int): Tamanho do diretório
+    """
+    try:
+        current_mtime = path.stat().st_mtime
+    except Exception:
+        current_mtime = -1
+    
+    DIRECTORY_SIZE_CACHE[path] = {
+        "size": size,
+        "mtime": current_mtime,
+        "timestamp": time.time(),
+    }
+
+
+def check_directory_size_cache(path: Path) -> bool:
+    """Verifica se a cache do caminho do
+    diretório existe e é válida
+
+    Args:
+        path (Path): Caminho do diretório
+
+    Returns:
+        bool: True se a cache do caminho é válida. False, caso contrário
+    """
+    if path not in DIRECTORY_SIZE_CACHE:
+        return False
+
+    try:
+        current_mtime = path.stat().st_mtime
+    except Exception:
+        return False
+    
+    cached_data = DIRECTORY_SIZE_CACHE[path]
+
+    mtime = cached_data["mtime"]
+    timestamp = cached_data["timestamp"]
+    
+    if current_mtime != mtime or mtime == -1:
+        return False
+    
+    if time.time() - timestamp > SIZE_CACHE_VALIDATE_TIME:
+        return False
+    
+    return True
 
 
 def get_directory_size(path: Path) -> int:
@@ -37,7 +93,12 @@ def get_directory_size(path: Path) -> int:
                                 size += file_stat.st_size
 
                         elif entry.is_dir(follow_symlinks=False):
-                            paths.append(Path(entry.path))
+                            entry_path = Path(entry.path)
+
+                            if check_directory_size_cache(entry_path):
+                                size += DIRECTORY_SIZE_CACHE[entry_path]["size"]
+                            else:
+                                paths.append(Path(entry.path))
                     except (PermissionError, OSError):
                         continue
         except (PermissionError, OSError):
@@ -62,6 +123,9 @@ def get_item_size(path: Path) -> int:
         except Exception:
             return 0
     
+    if check_directory_size_cache(path):
+        return DIRECTORY_SIZE_CACHE[path]["size"]
+    
     subdirectories = []
     size = 0
 
@@ -79,7 +143,13 @@ def get_item_size(path: Path) -> int:
                             size += file_stat.st_size
 
                     elif entry.is_dir(follow_symlinks=False):
-                        subdirectories.append(Path(entry.path))
+                        entry_path = Path(entry.path)
+
+                        if check_directory_size_cache(entry_path):
+                            size += DIRECTORY_SIZE_CACHE[entry_path]["size"]
+                        else:
+                            subdirectories.append(Path(entry.path))
+
                 except (PermissionError, OSError):
                     continue
     except (PermissionError, OSError):
@@ -98,9 +168,15 @@ def get_item_size(path: Path) -> int:
 
         for future in as_completed(future_to_path):
             try:
-                size += future.result()
+                partial_size = future.result()
+                size += partial_size
+
+                update_directory_size_cache(future_to_path[future], partial_size)
+                
             except Exception:
                 continue
+
+    update_directory_size_cache(path, size)
     
     return size
 
