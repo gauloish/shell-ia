@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from rich.console import Console
 from prompt_toolkit import PromptSession
 from prompt_toolkit.history import FileHistory
@@ -6,10 +7,13 @@ from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.styles import Style
 
 from shell_ia.state import ShellState
-from shell_ia.utils import style_text
+from shell_ia.utils import style_text, print_error
 from shell_ia.wrappers import (
     ListItemsCommand,
     ChangeDirectoryCommand,
+)
+from shell_ia.core import (
+    ShellIAError,
 )
 
 COMMAND_REGISTRY = [
@@ -30,11 +34,11 @@ def start_loop(state: ShellState):
     history = FileHistory(history_file_path)
 
     custom_style = Style.from_dict({
-        'placeholder': 'fg:dimgrey',
-        'prompt.shell': 'bold fg:white',
-        'prompt.separator': 'fg:white',
-        'prompt.path': 'fg:white',
-        'prompt.dollar': 'fg:white',
+        "placeholder": "fg:dimgrey",
+        "prompt.shell": "bold fg:white",
+        "prompt.separator": "fg:white",
+        "prompt.path": "fg:white",
+        "prompt.dollar": "fg:white",
     })
 
     session = PromptSession(
@@ -62,6 +66,13 @@ def start_loop(state: ShellState):
                 prompt_message,
                 placeholder=placeholder
             )
+
+            try:
+                COMMAND_MAP["ls"].execute(state, console, user_input, True, True)
+            except ShellIAError as e:
+                print_error(console, e)
+            except Exception:
+                print_error(console, ShellIAError())
 
         except KeyboardInterrupt:
             break
