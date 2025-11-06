@@ -68,7 +68,12 @@ def start_loop(state: ShellState):
             )
 
             try:
-                COMMAND_MAP["ls"].execute(state, console, user_input, True, True)
+                user_input = user_input.split()
+
+                cmd = user_input[0]
+                arg = user_input[1]
+
+                COMMAND_MAP[cmd].execute(state, console, arg)
             except ShellIAError as e:
                 print_error(console, e)
             except Exception:
