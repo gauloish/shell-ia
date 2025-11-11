@@ -1,3 +1,5 @@
+from typing import Tuple
+
 from rich.markup import escape
 from rich.console import Console
 
@@ -17,7 +19,24 @@ def style_text(text: str, tags: str) -> str:
     if not text:
         return ""
 
-    return f"[{tags}]{escape(text)}[/]"
+    return f"[{tags}]{escape(text)}[/{tags}]"
+
+
+def style_texts(*texts: Tuple[str, str] | str) -> str:
+    """Estiliza e concatena vários textos com estilos diferentes
+
+    Returns:
+        str: Texto resultante
+    """
+    result = ""
+
+    for text in texts:
+        if isinstance(text, tuple):
+            result += style_text(text[0], text[1])
+        elif isinstance(text, str):
+            result += text
+    
+    return result
 
 
 def print_error(console: Console, exception: ShellIAError):
