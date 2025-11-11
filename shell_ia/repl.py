@@ -7,18 +7,24 @@ from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.styles import Style
 
 from shell_ia.state import ShellState
-from shell_ia.utils import style_text, print_error
+from shell_ia.utils import (
+    style_text,
+    style_texts,
+)
 from shell_ia.wrappers import (
     ListItemsCommand,
     ChangeDirectoryCommand,
-)
-from shell_ia.core import (
-    ShellIAError,
+    GetCurrentDirectoryCommand,
 )
 
+
 COMMAND_REGISTRY = [
+    # Comandos do filesystem
     ListItemsCommand(),
+
+    # Comando de navigation
     ChangeDirectoryCommand(),
+    GetCurrentDirectoryCommand(),
 ]
 
 COMMAND_MAP = {cmd.name: cmd for cmd in COMMAND_REGISTRY}
@@ -67,17 +73,12 @@ def start_loop(state: ShellState):
                 placeholder=placeholder
             )
 
-            try:
-                user_input = user_input.split()
+            user_input = user_input.split()
 
-                cmd = user_input[0]
-                arg = user_input[1]
+            cmd = user_input[0]
+            arg = user_input[1]
 
-                COMMAND_MAP[cmd].execute(state, console, arg)
-            except ShellIAError as e:
-                print_error(console, e)
-            except Exception:
-                print_error(console, ShellIAError())
+            COMMAND_MAP[cmd].execute(state, console, arg, True, True)
 
         except KeyboardInterrupt:
             break
