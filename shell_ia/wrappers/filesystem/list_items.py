@@ -6,13 +6,12 @@ from rich.table import Table
 from rich.panel import Panel
 from rich.columns import Columns
 
-from shell_ia.core.command import BaseCommand
+from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
-from shell_ia.utils.format import style_text
-from ._fs_impl import list_items
+from shell_ia.utils import style_text, style_texts
+from ._list_items_impl import list_items
 
 from shell_ia.core.exceptions import (
-    ShellIAError,
     PathNotFoundError,
 )
 
@@ -47,16 +46,12 @@ class ListItemsCommand(BaseCommand):
         if not resolved_path.exists():
             raise PathNotFoundError(resolved_path)
         
-        try:
-            items = list_items(resolved_path, detailed, show_hidden)
+        items = list_items(resolved_path, detailed, show_hidden)
 
-            if detailed:
-                self._print_detailed_list(resolved_path, console, items)
-            else:
-                self._print_simple_list(resolved_path, console, items)
-    
-        except Exception:
-            raise ShellIAError(f"Falha inesperada ao listar os items de \"{resolved_path}\"")
+        if detailed:
+            self._print_detailed_list(resolved_path, console, items)
+        else:
+            self._print_simple_list(resolved_path, console, items)
 
     def _get_item_style(self, item: Dict[str, Any]) -> Tuple[str, str]:
         """Retorna a formatação estilizada do item
@@ -84,7 +79,8 @@ class ListItemsCommand(BaseCommand):
         Returns:
             str: Tamanho do item com o sufixo de memória
         """
-        size = item["size"]
+        size = item["size"][0]
+        is_completed = item["size"][1]
         suffix = ["kb", "mb", "gb", "tb", "pb"]
         scale = 1024.0
 
@@ -94,7 +90,12 @@ class ListItemsCommand(BaseCommand):
             if size < scale or i == len(suffix) - 1:
                 break
         
-        return f"{size:.1f} {suffix[i]}"
+        result = f"{size:.1f} {suffix[i]}"
+
+        if not is_completed:
+            result = "~" + result
+        
+        return result
 
     def _get_item_name(self, item: Dict[str, Any]) -> str:
         """Retorna o nome do item com formatação estilizada
@@ -128,8 +129,8 @@ class ListItemsCommand(BaseCommand):
         
         console.print(Panel(
             Columns(output, equal=True),
-            title=f"Conteúdo de {style_text(str(path), "green")}",
-            border_style="bold dim"
+            title=style_texts(("Conteúdo de ", "white"), (str(path), "bold green")),
+            border_style="bright_black",
         ))
 
     def _print_detailed_list(self, path: Path, console: Console, items_data: List[Dict]):
@@ -141,23 +142,21 @@ class ListItemsCommand(BaseCommand):
             items_data (List[Dict]): Os itens a serem impressos
         """
         table = Table(
-            title=f"Detalhes de {style_text(str(path), "green")}",
+            title=style_texts(("Detalhes de ", "white"), (str(path), "bold green")),
             show_header=True,
-            header_style="bold white",
-            border_style="dim"
         )
 
-        table.add_column("Nome", style="bold", no_wrap=True)
-        table.add_column("Tamanho", justify="right", style="white")
-        table.add_column("Data de Modificação", style="white")
+        table.add_column("Nome", style="bold white", no_wrap=True)
+        table.add_column("Tamanho", justify="right", style="bold white")
+        table.add_column("Data de Modificação", style="bold white")
 
         for item in items_data:
             size = self._get_item_size(item)
 
             table.add_row(
                 self._get_item_name(item),
-                style_text(size, "grey"),
-                style_text(f"{item["modified"]}", "grey"),
+                style_text(size, "white"),
+                style_text(item["modified"], "white"),
             )
 
         console.print(table)

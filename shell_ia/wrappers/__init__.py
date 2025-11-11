@@ -3,7 +3,8 @@ from .filesystem import (
 )
 
 from .navigation import (
-    ChangeDirectoryCommand
+    ChangeDirectoryCommand,
+    GetCurrentDirectoryCommand,
 )
 
 __all__ = [
@@ -12,4 +13,5 @@ __all__ = [
 
     # Nomes de "navigation.py"
     "ChangeDirectoryCommand",
+    "GetCurrentDirectoryCommand",
 ]

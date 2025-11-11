@@ -4,21 +4,24 @@ import time
 from pathlib import Path
 from collections import deque
 from datetime import datetime
-from typing import List, Dict, Any
+from typing import List, Dict, Tuple, Any
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from multiprocessing import cpu_count
 
 
 DIRECTORY_SIZE_CACHE = {}
-SIZE_CACHE_VALIDATE_TIME = 300
+DEFAULT_CACHE_VALIDATE_TIME = 100
+DEFAULT_MAX_FILES = 1000
+DEFAULT_MAX_DEPTH = 10
 
 
-def update_directory_size_cache(path: Path, size: int):
+def update_directory_size_cache(path: Path, size: int, is_completed: bool):
     """Atualiza a cache do caminho do diretório
 
     Args:
         path (Path): Caminho do diretório
         size (int): Tamanho do diretório
+        is_completed (bool): Se True, o tamanho do diretório é preciso
     """
     try:
         current_mtime = path.stat().st_mtime
@@ -29,6 +32,7 @@ def update_directory_size_cache(path: Path, size: int):
         "size": size,
         "mtime": current_mtime,
         "timestamp": time.time(),
+        "is_completed": is_completed,
     }
 
 
@@ -58,26 +62,30 @@ def check_directory_size_cache(path: Path) -> bool:
     if current_mtime != mtime or mtime == -1:
         return False
     
-    if time.time() - timestamp > SIZE_CACHE_VALIDATE_TIME:
+    if time.time() - timestamp > DEFAULT_CACHE_VALIDATE_TIME:
         return False
     
     return True
 
 
-def get_directory_size(path: Path) -> int:
+def get_directory_size(path: Path) -> Tuple[int, bool]:
     """Calcula o tamanho do diretório dado
 
     Args:
         path (Path): Caminho do diretório
 
     Returns:
-        int: Tamanho do diretório em bytes
+        Tuple[int, bool]: Tamanho do diretório em bytes e se o tamanho é preciso
     """
     size = 0
-    paths = deque([path])
+    paths = deque([(path, 0)])
+    file_count = 0
 
-    while paths:
-        path = paths.pop()
+    while paths and file_count < DEFAULT_MAX_FILES:
+        path, depth = paths.pop()
+
+        if depth >= DEFAULT_MAX_DEPTH:
+            continue
 
         try:
             with os.scandir(path) as entries:
@@ -91,23 +99,23 @@ def get_directory_size(path: Path) -> int:
 
                             if stat.S_ISREG(file_stat.st_mode):
                                 size += file_stat.st_size
+                                file_count += 1
+
+                                if file_count >= DEFAULT_MAX_FILES:
+                                    break
 
                         elif entry.is_dir(follow_symlinks=False):
-                            entry_path = Path(entry.path)
+                            paths.append((Path(entry.path), depth + 1))
 
-                            if check_directory_size_cache(entry_path):
-                                size += DIRECTORY_SIZE_CACHE[entry_path]["size"]
-                            else:
-                                paths.append(Path(entry.path))
                     except (PermissionError, OSError):
                         continue
         except (PermissionError, OSError):
             continue
     
-    return size
+    return size, file_count < DEFAULT_MAX_FILES
 
 
-def get_item_size(path: Path) -> int:
+def get_item_size(path: Path) -> Tuple[int, bool]:
     """Calcula, de forma otimizada, o tamanho
     do diretório/arquivo dado
 
@@ -115,16 +123,18 @@ def get_item_size(path: Path) -> int:
         path (Path): Caminho do diretório/arquivo
 
     Returns:
-        int: Tamanho do diretório/arquivo
+        int: Tamanho do diretório/arquivo e se o tamanho é preciso
     """
     if not path.is_dir():
         try:
-            return path.stat().st_size
+            return path.stat().st_size, True
         except Exception:
-            return 0
+            return 0, True
     
     if check_directory_size_cache(path):
-        return DIRECTORY_SIZE_CACHE[path]["size"]
+        cached_data = DIRECTORY_SIZE_CACHE[path]
+
+        return cached_data["size"], cached_data["is_completed"]
     
     subdirectories = []
     size = 0
@@ -143,12 +153,7 @@ def get_item_size(path: Path) -> int:
                             size += file_stat.st_size
 
                     elif entry.is_dir(follow_symlinks=False):
-                        entry_path = Path(entry.path)
-
-                        if check_directory_size_cache(entry_path):
-                            size += DIRECTORY_SIZE_CACHE[entry_path]["size"]
-                        else:
-                            subdirectories.append(Path(entry.path))
+                        subdirectories.append(Path(entry.path))
 
                 except (PermissionError, OSError):
                     continue
@@ -156,9 +161,10 @@ def get_item_size(path: Path) -> int:
         pass
 
     if not subdirectories:
-        return size
+        return size, True
     
     max_workers = min(32, cpu_count() + 4)
+    is_completed = True
     
     with ProcessPoolExecutor(max_workers=max_workers) as executor:
         future_to_path = {
@@ -168,17 +174,18 @@ def get_item_size(path: Path) -> int:
 
         for future in as_completed(future_to_path):
             try:
-                partial_size = future.result()
-                size += partial_size
+                result = future.result()
+                size += result[0]
 
-                update_directory_size_cache(future_to_path[future], partial_size)
+                if not result[1]:
+                    is_completed = False
                 
             except Exception:
                 continue
 
-    update_directory_size_cache(path, size)
+    update_directory_size_cache(path, size, is_completed)
     
-    return size
+    return size, is_completed
 
 
 def get_item_info(path: Path, detailed: bool) -> Dict[str, Any]:
@@ -224,6 +231,15 @@ def list_items(path: Path, detailed: bool, show_hidden: bool) -> List[Dict[str, 
     Returns:
         List[Dict[str, Any]]: Lista com os items do caminho do diretório
     """
+    missing_cache = []
+
+    for key, _ in DIRECTORY_SIZE_CACHE.items():
+        if not check_directory_size_cache(key):
+            missing_cache.append(key)
+    
+    for key in missing_cache:
+        DIRECTORY_SIZE_CACHE.pop(key, None)
+
     items_data = []
 
     if path.is_dir():
