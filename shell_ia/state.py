@@ -1,13 +1,22 @@
 import os
+import platform
+import ctypes
+import getpass
+from typing import Tuple
 from pathlib import Path
 
 from shell_ia.core import (
     ShellIAError,
+    ShellSecurityError,
     PathNotFoundError,
     PathNotADirectoryError,
     PermissionDeniedError,
     SymbolicLinkLoopError,
     ExpandPathError,
+)
+from shell_ia.utils import (
+    style_text,
+    style_texts,
 )
 
 
@@ -15,15 +24,72 @@ class ShellState:
     def __init__(self):
         """Inicializa o caminho do diretório de trabalho atual do shell
         """
+
+        self.system = platform.system()
+        is_super_user = False
+        
+        try:
+            self.username = getpass.getuser()
+        except OSError:
+            self.username = "N/A"
+        
+
+        if self.system not in ("Windows", "Linux", "Darwin"):
+            # TODO: corrigir a exceção lançada
+            raise Exception()
+
+        try:
+            if self.system in ("Linux", "Darwin"):
+                try:
+                    if os.geteuid() == 0:
+                        is_super_user = True
+
+                except AttributeError:
+                    is_super_user = False
+
+                if is_super_user:
+                    self.username = "root"
+
+            elif self.system == "Windows":
+                try:
+                    IsUserAnAdmin = ctypes.windll.shell32.IsUserAnAdmin
+                    IsUserAnAdmin.restype = ctypes.c_bool
+                    is_super_user = bool(IsUserAnAdmin())
+                except Exception:
+                    is_super_user = False
+
+            else:
+                is_super_user = False
+
+        except Exception:
+            is_super_user = False
+
+        if is_super_user:
+            raise ShellSecurityError(style_texts(
+                f"O Shell-IA foi projetado para {style_text("NÃO", "bold yellow")} ser executado por um superusuário ({style_text(self.username, "cyan")}).\n",
+                ("Por favor, execute-o como um usuário convencional.", "dim white")
+            ))
+        
+        try:
+            self.home = Path.home()
+        except RuntimeError:
+            if self.system in ("Linux", "Darwin"):
+                raise ShellSecurityError(style_texts(
+                    f"O Shell-IA foi projetado para ser executado somente quando $HOME estiver definida.\n",
+                    ("Por favor, execute-o em um ambiente adequado.", "dim white")
+                ))
+            elif self.system == "Windows":
+                raise ShellSecurityError(style_texts(
+                    f"O Shell-IA foi projetado para ser executado somente quando $USERPROFILE estiver definida.\n",
+                    ("Por favor, execute-o em um ambiente adequado.", "dim white")
+                ))
+
         try:
             self.cwd = Path.cwd()
         except (FileNotFoundError, PermissionError, OSError):
-            try:
-                self.cwd = Path.home()
-            except RuntimeError:
-                self.cwd = Path("/")
+            self.cwd = self.home
 
-            os.chdir(self.cwd)
+        os.chdir(self.cwd)
 
     def get_cwd(self) -> Path:
         """Retorna o caminho do diretório atual do shell
@@ -85,13 +151,11 @@ class ShellState:
             return str(self.cwd)
 
         try:
-            home_path = Path.home()
-
-            if self.cwd == home_path:
+            if self.cwd == self.home:
                 return "~"
 
             try:
-                relative_path = self.cwd.relative_to(home_path)
+                relative_path = self.cwd.relative_to(self.home)
                 reduced_path = Path("~") / relative_path
                 return str(reduced_path)
 
@@ -108,12 +172,9 @@ class ShellState:
         try:
             self.cwd = Path.cwd()
         except (FileNotFoundError, PermissionError, OSError):
-            try:
-                self.cwd = Path.home()
-            except RuntimeError:
-                self.cwd = Path("/")
+            self.cwd = self.home
 
-            os.chdir(self.cwd)
+        os.chdir(self.cwd)
 
     def resolve_path(self, path: str) -> Path:
         """Resolve um caminho com base no caminho
@@ -149,3 +210,7 @@ class ShellState:
 
         except PermissionError:
             raise PermissionDeniedError(path)
+    
+    def check_path_scope(self, path: Path) -> bool:
+        # TODO: implementar a função
+        return True
