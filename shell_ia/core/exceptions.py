@@ -1,4 +1,5 @@
 from pathlib import Path
+from shell_ia.utils import style_texts
 
 MESSAGE_DEFAULT = "Uma falha inesperada ocorreu no Shell-IA"
 
@@ -7,6 +8,16 @@ class ShellIAError(Exception):
     def __init__(self, message: str = MESSAGE_DEFAULT):
         super().__init__(message)
         self.message = message
+
+
+class ShellSecurityError(ShellIAError):
+    def __init__(self, message: str = MESSAGE_DEFAULT):
+        self.message = style_texts(
+            ("\n 🚨 ERRO DE SEGURANÇA 🚨 \n", "bold white on red"),
+            message,
+        )
+
+        super().__init__(message)
 
 
 # Exceções do Filesystem
