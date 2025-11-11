@@ -2,7 +2,6 @@ import os
 import platform
 import ctypes
 import getpass
-from typing import Tuple
 from pathlib import Path
 
 from shell_ia.core import (
@@ -33,7 +32,6 @@ class ShellState:
         except OSError:
             self.username = "N/A"
         
-
         if self.system not in ("Windows", "Linux", "Darwin"):
             # TODO: corrigir a exceção lançada
             raise Exception()
@@ -75,12 +73,12 @@ class ShellState:
         except RuntimeError:
             if self.system in ("Linux", "Darwin"):
                 raise ShellSecurityError(style_texts(
-                    f"O Shell-IA foi projetado para ser executado somente quando $HOME estiver definida.\n",
+                    "O Shell-IA foi projetado para ser executado somente quando $HOME estiver definida.\n",
                     ("Por favor, execute-o em um ambiente adequado.", "dim white")
                 ))
             elif self.system == "Windows":
                 raise ShellSecurityError(style_texts(
-                    f"O Shell-IA foi projetado para ser executado somente quando $USERPROFILE estiver definida.\n",
+                    "O Shell-IA foi projetado para ser executado somente quando $USERPROFILE estiver definida.\n",
                     ("Por favor, execute-o em um ambiente adequado.", "dim white")
                 ))
 
