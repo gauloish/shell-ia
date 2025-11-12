@@ -5,13 +5,12 @@ from pathlib import Path
 from collections import deque
 from datetime import datetime
 from typing import List, Dict, Tuple, Any
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from multiprocessing import cpu_count
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
+from multiprocessing import Manager, cpu_count
 
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
-from rich.columns import Columns
 
 from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
@@ -21,10 +20,12 @@ from shell_ia.core.exceptions import (
     PathNotFoundError,
 )
 
-DIRECTORY_SIZE_CACHE = {}
-DEFAULT_CACHE_VALIDATE_TIME = 100
-DEFAULT_MAX_FILES = 1000
-DEFAULT_MAX_DEPTH = 10
+DEFAULT_CACHE_TTL = 300
+DEFAULT_MAX_ITEMS = 50000
+DEFAULT_MAX_DEPTH = 16
+
+directory_size_cache = {}
+subdirectories_size_cache = {}
 
 
 class ListItemsCommand(BaseCommand):
@@ -81,7 +82,7 @@ class ListItemsCommand(BaseCommand):
 
         # Formatar o nome do item
         if item["is_dir"]:
-            pretty_item["name"] = f":file_folder: {style_text(item["name"], "bold blue")}/"
+            pretty_item["name"] = f":file_folder: {style_texts((item["name"], "bold blue"), ("/", "white"))}"
         elif item["is_symlink"]:
             pretty_item["name"] = f":link: {style_text(item["name"], "cyan")}"
         else:
@@ -137,16 +138,21 @@ class ListItemsCommand(BaseCommand):
             items (List[Dict]): Os itens a serem impressos
         """
         items = self.get_pretty_items(items, detailed=False)
-        output = []
+        output = Table.grid(expand=False)
+        output.add_column()
 
         for item in items:
-            output.append(item["name"])
-        
-        console.print(Panel(
-            Columns(output, equal=True),
+            output.add_row(item["name"])
+
+        panel = Panel.fit(
+            output,
             title=style_texts(("Conteúdo de ", "white"), (str(path), "bold green")),
             border_style="bright_black",
-        ))
+            style="white",
+            safe_box=True,
+        )
+
+        console.print(panel)
 
     def print_detailed_list(self, path: Path, console: Console, items: List[Dict]):
         """Imprime um lista detalhada dos itens de um diretório específico
@@ -174,7 +180,8 @@ class ListItemsCommand(BaseCommand):
 
         console.print(table)
 
-    def update_directory_size_cache(self, path: Path, size: int, is_completed: bool):
+    # TODO: corrigir o typing do parâmetro 'cache' e a documentação do método
+    def set_size_cache(self, path: Path, cache: Any, value: Any):
         """Atualiza a cache do caminho do diretório
 
         Args:
@@ -187,14 +194,14 @@ class ListItemsCommand(BaseCommand):
         except Exception:
             current_mtime = -1
         
-        DIRECTORY_SIZE_CACHE[path] = {
-            "size": size,
+        cache[path] = {
+            "value": value,
             "mtime": current_mtime,
             "timestamp": time.time(),
-            "is_completed": is_completed,
         }
 
-    def check_directory_size_cache(self, path: Path) -> bool:
+    # TODO: corrigir o typing do parâmetro 'cache' e a documentação do método
+    def get_size_cache(self, path: Path, cache: Any) -> bool:
         """Verifica se a cache do caminho do
         diretório existe e é válida
 
@@ -204,7 +211,7 @@ class ListItemsCommand(BaseCommand):
         Returns:
             bool: True se a cache do caminho é válida. False, caso contrário
         """
-        if path not in DIRECTORY_SIZE_CACHE:
+        if path not in cache:
             return False
 
         try:
@@ -212,7 +219,7 @@ class ListItemsCommand(BaseCommand):
         except Exception:
             return False
         
-        cached_data = DIRECTORY_SIZE_CACHE[path]
+        cached_data = cache[path]
 
         mtime = cached_data["mtime"]
         timestamp = cached_data["timestamp"]
@@ -220,12 +227,24 @@ class ListItemsCommand(BaseCommand):
         if current_mtime != mtime or mtime == -1:
             return False
         
-        if time.time() - timestamp > DEFAULT_CACHE_VALIDATE_TIME:
+        if time.time() - timestamp > DEFAULT_CACHE_TTL:
             return False
         
         return True
 
-    def get_directory_size(self, path: Path) -> Tuple[int, bool]:
+    # TODO: corrigir o typing do parâmetro 'cache' e a documentação do método
+    def clear_size_cache(self, cache: Any):
+        missing_cache = []
+
+        for path, _ in cache.items():
+            if not self.get_size_cache(path, cache):
+                missing_cache.append(path)
+        
+        for path in missing_cache:
+            cache.pop(path, None)
+
+    # TODO: corrigir o typing do parâmetro 'cache' e a documentação do método
+    def get_directory_size(self, path: Path, cache: Any) -> Tuple[int, bool]:
         """Calcula o tamanho do diretório dado
 
         Args:
@@ -234,66 +253,59 @@ class ListItemsCommand(BaseCommand):
         Returns:
             Tuple[int, bool]: Tamanho do diretório em bytes e se o tamanho é preciso
         """
-        size = 0
-        paths = deque([(path, 0)])
-        file_count = 0
+        if self.get_size_cache(path, cache):
+            return cache[path]["value"]
 
-        while paths and file_count < DEFAULT_MAX_FILES:
-            path, depth = paths.pop()
+        size = 0
+        subdirectories = deque([(path, 0)])
+        directory = path
+        item_count = 0
+
+        while subdirectories and item_count < DEFAULT_MAX_ITEMS:
+            directory, depth = subdirectories.popleft()
 
             if depth >= DEFAULT_MAX_DEPTH:
                 continue
 
             try:
-                with os.scandir(path) as entries:
+                with os.scandir(directory) as entries:
                     for entry in entries:
                         try:
                             if entry.is_symlink():
                                 continue
 
-                            if entry.is_file():
-                                file_stat = entry.stat(follow_symlinks=False)
+                            if entry.is_file(follow_symlinks=False):
+                                entry_stat = entry.stat(follow_symlinks=False)
 
-                                if stat.S_ISREG(file_stat.st_mode):
-                                    size += file_stat.st_size
-                                    file_count += 1
+                                if stat.S_ISREG(entry_stat.st_mode):
+                                    size += entry_stat.st_size
+                                    item_count += 1
 
-                                    if file_count >= DEFAULT_MAX_FILES:
+                                    if item_count >= DEFAULT_MAX_ITEMS:
                                         break
 
                             elif entry.is_dir(follow_symlinks=False):
-                                paths.append((Path(entry.path), depth + 1))
+                                subdirectories.append((Path(entry.path), depth + 1))
 
                         except (PermissionError, OSError):
                             continue
             except (PermissionError, OSError):
                 continue
         
-        return size, file_count < DEFAULT_MAX_FILES
+        is_correct = item_count < DEFAULT_MAX_ITEMS
+        self.set_size_cache(path, cache, (size, is_correct))
 
-    def get_item_size(self, path: Path) -> Tuple[int, bool]:
-        """Calcula, de forma otimizada, o tamanho
-        do diretório/arquivo dado
+        return size, is_correct
 
-        Args:
-            path (Path): Caminho do diretório/arquivo
+    # TODO: adicionar documentação do método
+    def get_subdirectories_size(self, path: Path) -> Dict[Path, List]:
+        if self.get_size_cache(path, subdirectories_size_cache):
+            return subdirectories_size_cache[path]["value"]
 
-        Returns:
-            int: Tamanho do diretório/arquivo e se o tamanho é preciso
-        """
-        if not path.is_dir():
-            try:
-                return path.stat().st_size, True
-            except Exception:
-                return 0, True
-        
-        if self.check_directory_size_cache(path):
-            cached_data = DIRECTORY_SIZE_CACHE[path]
+        global directory_size_cache
 
-            return cached_data["size"], cached_data["is_completed"]
-        
+        items = {}
         subdirectories = []
-        size = 0
 
         try:
             with os.scandir(path) as entries:
@@ -302,46 +314,49 @@ class ListItemsCommand(BaseCommand):
                         if entry.is_symlink():
                             continue
 
-                        if entry.is_file():
-                            file_stat = entry.stat(follow_symlinks=False)
+                        if entry.is_file(follow_symlinks=False):
+                            item_stat = entry.stat(follow_symlinks=False)
 
-                            if stat.S_ISREG(file_stat.st_mode):
-                                size += file_stat.st_size
+                            if stat.S_ISREG(item_stat.st_mode):
+                                items[Path(entry.path)] = (item_stat.st_size, True)
 
                         elif entry.is_dir(follow_symlinks=False):
-                            subdirectories.append(Path(entry.path))
+                            entry_path = Path(entry.path)
+
+                            if self.get_size_cache(entry_path, directory_size_cache):
+                                items[entry_path] = directory_size_cache[entry_path]["value"]
+                            else:
+                                subdirectories.append(Path(entry.path))
 
                     except (PermissionError, OSError):
                         continue
         except (PermissionError, OSError):
             pass
-
-        if not subdirectories:
-            return size, True
         
         max_workers = min(32, cpu_count() + 4)
-        is_completed = True
-        
-        with ProcessPoolExecutor(max_workers=max_workers) as executor:
-            future_to_path = {
-                executor.submit(self.get_directory_size, subdirectory): subdirectory
-                for subdirectory in subdirectories
-            }
 
-            for future in as_completed(future_to_path):
-                try:
-                    result = future.result()
-                    size += result[0]
+        with Manager() as manager:
+            cache = manager.dict()
 
-                    if not result[1]:
-                        is_completed = False
+            with ProcessPoolExecutor(max_workers=max_workers) as executor:
+                futures = {
+                    executor.submit(self.get_directory_size, subdirectory, cache): subdirectory
+                    for subdirectory in subdirectories
+                }
+
+                for future in as_completed(futures):
+                    try:
+                        subdirectory = futures[future]
+                        items[subdirectory] = future.result()
                     
-                except Exception:
-                    continue
+                    except Exception:
+                        continue
+            
+            directory_size_cache = dict(cache)
 
-        self.update_directory_size_cache(path, size, is_completed)
-        
-        return size, is_completed
+        self.set_size_cache(path, subdirectories_size_cache, items)
+
+        return items
 
     def get_item_info(self, path: Path, detailed: bool) -> Dict[str, Any]:
         """Obtém as estatísticas do diretório/arquivo
@@ -358,6 +373,7 @@ class ListItemsCommand(BaseCommand):
         if not detailed:
             return {
                 "name": path.name,
+                "path": path,
                 "is_dir": path.is_dir(),
                 "is_symlink": path.is_symlink(),
             }
@@ -365,7 +381,7 @@ class ListItemsCommand(BaseCommand):
         return {
             "name": path.name,
             "path": path,
-            "size": self.get_item_size(path),
+            "size": (0, True),
             "is_dir": path.is_dir(),
             "is_symlink": path.is_symlink(),
             "modified_time": datetime.fromtimestamp(info.st_mtime),
@@ -383,24 +399,25 @@ class ListItemsCommand(BaseCommand):
         Returns:
             List[Dict[str, Any]]: Lista com os items do caminho do diretório
         """
-        missing_cache = []
-
-        for key, _ in DIRECTORY_SIZE_CACHE.items():
-            if not self.check_directory_size_cache(key):
-                missing_cache.append(key)
-        
-        for key in missing_cache:
-            DIRECTORY_SIZE_CACHE.pop(key, None)
+        self.clear_size_cache(directory_size_cache)
+        self.clear_size_cache(subdirectories_size_cache)
 
         items_data = []
 
         if path.is_dir():
+            if detailed:
+                items_sizes = self.get_subdirectories_size(path)
+
             for item in path.iterdir():
                 if not show_hidden and item.name.startswith('.'):
                     continue
 
                 try:
                     info = self.get_item_info(item, detailed)
+
+                    if detailed:
+                        info["size"] = items_sizes.get(item, info["size"])
+
                     items_data.append(info)
                 except Exception:
                     continue
@@ -409,6 +426,7 @@ class ListItemsCommand(BaseCommand):
                 try:
                     info = self.get_item_info(path, detailed)
                     info["name"] = "."
+                    info["size"] = self.get_directory_size(path, directory_size_cache)
                     items_data.append(info)
                 except Exception:
                     pass
@@ -416,6 +434,7 @@ class ListItemsCommand(BaseCommand):
                 try:
                     info = self.get_item_info(path.parent, detailed)
                     info["name"] = ".."
+                    info["size"] = self.get_directory_size(path.parent, directory_size_cache)
                     items_data.append(info)
                 except Exception:
                     pass
