@@ -5,7 +5,7 @@ from pathlib import Path
 from collections import deque
 from datetime import datetime
 from typing import List, Dict, Tuple, Any
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from multiprocessing import Manager, cpu_count
 
 from rich.console import Console
