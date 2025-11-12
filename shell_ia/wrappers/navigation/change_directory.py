@@ -17,8 +17,5 @@ class ChangeDirectoryCommand(BaseCommand):
             state (ShellState): O estado do shell
             console (Console): O console que irá imprimir as saída do comando
             path (str): O caminho do novo diretório de trabalho
-
-        Raises:
-            e: _description_
         """
         state.set_cwd(path)
