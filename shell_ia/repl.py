@@ -2,6 +2,7 @@ from pathlib import Path
 
 from rich.console import Console
 from prompt_toolkit import PromptSession
+from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.history import FileHistory
 from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.styles import Style
@@ -9,7 +10,7 @@ from prompt_toolkit.styles import Style
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_text,
-    style_texts,
+    # style_texts,
 )
 from shell_ia.wrappers import (
     ListItemsCommand,
@@ -57,16 +58,16 @@ def start_loop(state: ShellState):
         try:
             cwd = state.get_display_cwd()
 
-            prompt_message = [
+            prompt_message = FormattedText([
                 ("class:prompt.shell", "shell-ia"),
                 ("class:prompt.separator", ":"),
                 ("class:prompt.path", f"({str(cwd)})"),
                 ("class:prompt.dollar", "$ "),
-            ]
+            ])
 
-            placeholder = [
+            placeholder = FormattedText([
                 ("class:placeholder", "Peça ao alfa-IA...para mogar os betinhas")
-            ]
+            ])
 
             user_input = session.prompt(
                 prompt_message,
