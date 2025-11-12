@@ -7,7 +7,6 @@ from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_text,
-    style_texts,
     print_response,
 )
 from shell_ia.core import (
@@ -51,7 +50,7 @@ class RemoveItemCommand(BaseCommand):
 
             print_response(
                 console,
-                f"O item {style_text(str(resolved_path), "bold green")} foi removido!!!"
+                f"O item {style_text(str(resolved_path), "bold green")} foi removido."
             )
             
         except PermissionError:

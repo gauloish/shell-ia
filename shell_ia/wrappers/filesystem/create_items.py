@@ -4,7 +4,6 @@ from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_text,
-    style_texts,
     print_response,
 )
 from shell_ia.core import (
@@ -41,7 +40,7 @@ class CreateFileCommand(BaseCommand):
 
             print_response(
                 console,
-                f"O arquivo {style_text(str(resolved_path), "bold green")} foi criado!!!"
+                f"O arquivo {style_text(str(resolved_path), "bold green")} foi criado."
             )
 
         except PermissionError:
@@ -76,7 +75,7 @@ class CreateDirectoryCommand(BaseCommand):
 
             print_response(
                 console,
-                f"O diretório {style_text(str(resolved_path), "bold green")} foi criado!!!"
+                f"O diretório {style_text(str(resolved_path), "bold green")} foi criado."
             )
 
         except FileExistsError:

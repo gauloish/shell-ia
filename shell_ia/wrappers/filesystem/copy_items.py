@@ -5,13 +5,11 @@ from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_text,
-    style_texts,
     print_response,
 )
 from shell_ia.core import (
     PermissionDeniedError,
     PathNotFoundError,
-    DirectoryExistsError,
 )
 
 
@@ -30,16 +28,17 @@ class CopyItemCommand(BaseCommand):
         if not resolved_source.exists():
             raise PathNotFoundError(resolved_source)
         
-        if resolved_source.is_file():
-            if resolved_target.exists():
-                shutil.copy(resolved_source, resolved_target)
+        try:
+            if resolved_source.is_dir():
+                shutil.copytree(resolved_source, resolved_target, dirs_exist_ok=True)
             else:
-                pass
+                shutil.copy2(resolved_source, resolved_target)
 
-        elif resolved_source.is_dir():
-            shutil.copytree(resolved_source, resolved_target)
+            print_response(
+                console,
+                f"O item {style_text(str(resolved_source), "bold green")} foi copiado para {style_text(str(resolved_target), "bold green")}."
+            )
+
+        except PermissionError:
+            raise PermissionDeniedError(resolved_target)
         
-        print_response(
-            console,
-            f"O item {style_text(str(resolved_source), "bold green")} foi copiado para {style_text(str(resolved_target), "bold green")}!!!"
-        )
