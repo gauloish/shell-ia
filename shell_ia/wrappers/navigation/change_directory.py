@@ -1,8 +1,6 @@
 from rich.console import Console
 from shell_ia.core.command import BaseCommand
 from shell_ia.state import ShellState
-from shell_ia.core import ShellIAError
-from shell_ia.utils import style_text
 
 
 class ChangeDirectoryCommand(BaseCommand):
@@ -23,12 +21,4 @@ class ChangeDirectoryCommand(BaseCommand):
         Raises:
             e: _description_
         """
-        try:
-            state.set_cwd(path)
-
-        except ShellIAError as e:
-            target_path = state.resolve_path(path)
-            styled_path = style_text(str(target_path), "bold italic green")
-
-            console.print(f"Não foi possível mudar para o diretório \"{styled_path}\".")
-            raise e
+        state.set_cwd(path)
