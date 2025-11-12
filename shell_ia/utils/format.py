@@ -3,7 +3,7 @@ from typing import Tuple
 from rich.markup import escape
 from rich.console import Console
 
-from shell_ia.core.exceptions import ShellIAError
+from shell_ia.core import ShellIAError
 
 
 def style_text(text: str, tags: str) -> str:
@@ -19,7 +19,7 @@ def style_text(text: str, tags: str) -> str:
     if not text:
         return ""
 
-    return f"[{tags}]{escape(text)}[/{tags}]"
+    return f"[{tags}]{escape(text)}[/]"
 
 
 def style_texts(*texts: Tuple[str, str] | str) -> str:
