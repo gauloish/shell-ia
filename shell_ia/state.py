@@ -210,5 +210,17 @@ class ShellState:
             raise PermissionDeniedError(path)
     
     def check_path_scope(self, path: Path) -> bool:
-        # TODO: implementar a função
+        """Verifica se o caminho está na $HOME
+
+        Args:
+            path (Path): Caminho
+
+        Returns:
+            bool: True se o caminho está na $HOME. False, caso contrário
+        """
+        try:
+            path.relative_to(self.home)
+        except ValueError:
+            return False
+        
         return True
