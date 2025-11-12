@@ -17,6 +17,7 @@ from shell_ia.utils import (
 from shell_ia.wrappers import (
     ListItemsCommand,
     RemoveItemCommand,
+    CopyItemCommand,
     CreateFileCommand,
     CreateDirectoryCommand,
     ChangeDirectoryCommand,
@@ -28,6 +29,7 @@ COMMAND_REGISTRY = [
     # Comandos do filesystem
     ListItemsCommand(),
     RemoveItemCommand(),
+    CopyItemCommand(),
     CreateFileCommand(),
     CreateDirectoryCommand(),
 
@@ -121,6 +123,9 @@ def start_loop(state: ShellState):
                 args["path"] = user_input[1]
             elif cmd == "mkdir":
                 args["path"] = user_input[1]
+            elif cmd == "cp":
+                args["source"] = user_input[1]
+                args["target"] = user_input[2]
             else:
                 continue
 

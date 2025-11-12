@@ -34,7 +34,7 @@ class CreateFileCommand(BaseCommand):
         resolved_path = state.resolve_path(path)
         
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError(path)
+            raise PermissionDeniedError(resolved_path)
         
         try:
             resolved_path.touch()
@@ -69,7 +69,7 @@ class CreateDirectoryCommand(BaseCommand):
         resolved_path = state.resolve_path(path)
         
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError(path)
+            raise PermissionDeniedError(resolved_path)
         
         try:
             resolved_path.mkdir(parents=False, exist_ok=False)

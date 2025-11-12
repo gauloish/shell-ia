@@ -1,5 +1,6 @@
 from .list_items import ListItemsCommand
 from .remove_items import RemoveItemCommand
+from .copy_items import CopyItemCommand
 from .create_items import (
     CreateFileCommand,
     CreateDirectoryCommand
@@ -9,6 +10,7 @@ from .create_items import (
 __all__ = [
     "ListItemsCommand",
     "RemoveItemCommand",
+    "CopyItemCommand",
     "CreateFileCommand",
     "CreateDirectoryCommand",
 ]
