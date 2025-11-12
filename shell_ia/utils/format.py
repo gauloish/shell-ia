@@ -40,6 +40,12 @@ def style_texts(*texts: Tuple[str, str] | str) -> str:
 
 
 def print_error(console: Console, message: str):
+    """Imprime a mensagem de um erro de maneira formatada
+
+    Args:
+        console (Console): Console que irá imprimir a mensagem
+        message (str): A mensagem que será impressa
+    """
     grid = Table.grid(expand=False)
     grid.add_column()
     grid.add_row(message)
@@ -56,6 +62,12 @@ def print_error(console: Console, message: str):
 
 
 def print_response(console: Console, message: str):
+    """Imprime a mensagem do resultado de um comando de maneira formatadas
+
+    Args:
+        console (Console): Console que irá imprimir a mensagem
+        message (str): A mensagem que será impressa
+    """
     grid = Table.grid(expand=False)
     grid.add_column()
     grid.add_row(message)
