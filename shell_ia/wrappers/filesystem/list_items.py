@@ -58,11 +58,14 @@ class ListItemsCommand(BaseCommand):
             raise PathNotFoundError(resolved_path)
         
         items = self.list_items(resolved_path, detailed, show_hidden)
+        console.print()
 
         if detailed:
             self.print_detailed_list(resolved_path, console, items)
         else:
             self.print_simple_list(resolved_path, console, items)
+
+        console.print()
     
     def get_pretty_item(self, item: Dict[str, Any], detailed: bool) -> Dict[str, Any]:
         """Formata um item específico com uma visualização user-friendly
@@ -155,6 +158,7 @@ class ListItemsCommand(BaseCommand):
         """
         table = Table(
             title=style_texts(("Detalhes de ", "white"), (str(path), "bold green")),
+            title_style="white",
             show_header=True,
             border_style="bright_black"
         )
