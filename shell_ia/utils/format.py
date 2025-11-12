@@ -39,7 +39,6 @@ def style_texts(*texts: Tuple[str, str] | str) -> str:
     return result
 
 
-# TODO: melhorar a implementação dessa função e adicionar a documnetação dela
 def print_error(console: Console, message: str):
     grid = Table.grid(expand=False)
     grid.add_column()
@@ -48,6 +47,22 @@ def print_error(console: Console, message: str):
     panel = Panel(
         grid,
         title=style_text("ERRO", "bold red"),
+        title_align="left",
+        border_style="bright_black",
+        expand=False,
+    )
+
+    console.print(panel)
+
+
+def print_response(console: Console, message: str):
+    grid = Table.grid(expand=False)
+    grid.add_column()
+    grid.add_row(message)
+
+    panel = Panel(
+        grid,
+        title=style_text("RESULTADO", "bold green"),
         title_align="left",
         border_style="bright_black",
         expand=False,
