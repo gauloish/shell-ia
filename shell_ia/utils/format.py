@@ -2,8 +2,8 @@ from typing import Tuple
 
 from rich.markup import escape
 from rich.console import Console
-
-from shell_ia.core import ShellIAError
+from rich.panel import Panel
+from rich.table import Table
 
 
 def style_text(text: str, tags: str) -> str:
@@ -39,14 +39,18 @@ def style_texts(*texts: Tuple[str, str] | str) -> str:
     return result
 
 
-def print_error(console: Console, exception: ShellIAError):
-    """Imprime erros do Shell de maneira formata e estilizada
+# TODO: melhorar a implementação dessa função e adicionar a documnetação dela
+def print_error(console: Console, message: str):
+    grid = Table.grid(expand=False)
+    grid.add_column()
+    grid.add_row(message)
 
-    Args:
-        console (Console): Console para imprimir o erro no shell
-        exception (ShellIAError): Exceção do que erro que será impresso
-    """
-    message_prefix = style_text("Erro", "red bold")
-    message_suffix = style_text(exception.message, "white")
+    panel = Panel(
+        grid,
+        title=style_text("ERRO", "bold red"),
+        title_align="left",
+        border_style="bright_black",
+        expand=False,
+    )
 
-    console.print(f"\n{message_prefix}: {message_suffix}!!!\n")
+    console.print(panel)

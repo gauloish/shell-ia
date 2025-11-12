@@ -1,5 +1,8 @@
 from pathlib import Path
-from shell_ia.utils import style_texts
+from shell_ia.utils import (
+    style_text,
+    style_texts,
+)
 
 MESSAGE_DEFAULT = "Uma falha inesperada ocorreu no Shell-IA"
 
@@ -12,10 +15,10 @@ class ShellIAError(Exception):
 
 class ShellSecurityError(ShellIAError):
     def __init__(self, message: str = MESSAGE_DEFAULT):
-        self.message = style_texts(
-            ("\n 🚨 ERRO DE SEGURANÇA 🚨 \n", "bold white on red"),
-            message,
-        )
+        # self.message = style_texts(
+        #     ("\n 🚨 ERRO DE SEGURANÇA 🚨 \n", "bold white on red"),
+        #     message,
+        # )
 
         super().__init__(message)
 
@@ -23,29 +26,29 @@ class ShellSecurityError(ShellIAError):
 # Exceções do Filesystem
 class PathNotFoundError(ShellIAError):
     def __init__(self, path: str | Path):
-        self.message = f"O caminho \"{path}\" não foi encontrado"
+        self.message = f"O caminho {style_text(str(path), "bold green")} não foi encontrado"
         super().__init__(self.message)
 
 
 class PermissionDeniedError(ShellIAError):
     def __init__(self, path: str | Path):
-        self.message = f"Permissão negada ao acessar o caminho \"{path}\""
+        self.message = f"Permissão negada ao acessar o caminho \"{style_text(str(path), "bold green")}\""
         super().__init__(self.message)
 
 
 class PathNotADirectoryError(ShellIAError):
     def __init__(self, path: str | Path):
-        self.message = f"O caminho \"{path}\" não é um diretório"
+        self.message = f"O caminho \"{style_text(str(path), "bold green")}\" não é um diretório"
         super().__init__(self.message)
 
 
 class SymbolicLinkLoopError(ShellIAError):
     def __init__(self, path: str | Path):
-        self.message = f"Loop de link simbólico detectado no caminho \"{path}\""
+        self.message = f"Loop de link simbólico detectado no caminho \"{style_text(str(path), "bold green")}\""
         super().__init__(self.message)
 
 
 class ExpandPathError(ShellIAError):
     def __init__(self, path: str | Path):
-        self.message = f"Não foi possível expandir o caminho \"{path}\""
+        self.message = f"Não foi possível expandir o caminho \"{style_text(str(path), "bold green")}\""
         super().__init__(self.message)
