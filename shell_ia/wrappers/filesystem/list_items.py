@@ -6,6 +6,7 @@ from collections import deque
 from datetime import datetime
 from typing import List, Dict, Tuple, Any
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from multiprocessing.managers import DictProxy
 from multiprocessing import Manager, cpu_count
 
 from rich.console import Console
@@ -180,14 +181,13 @@ class ListItemsCommand(BaseCommand):
 
         console.print(table)
 
-    # TODO: corrigir o typing do parâmetro 'cache' e a documentação do método
-    def set_size_cache(self, path: Path, cache: Any, value: Any):
-        """Atualiza a cache do caminho do diretório
+    def set_size_cache(self, path: Path, cache: Dict[Path, Any] | DictProxy[Path, Any], value: Any):
+        """Atualiza o cache do caminho
 
         Args:
-            path (Path): Caminho do diretório
-            size (int): Tamanho do diretório
-            is_completed (bool): Se True, o tamanho do diretório é preciso
+            path (Path): Caminho cujo cache será atualizado
+            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache
+            value (Any): Novo valor associado ao caminho
         """
         try:
             current_mtime = path.stat().st_mtime
@@ -200,16 +200,15 @@ class ListItemsCommand(BaseCommand):
             "timestamp": time.time(),
         }
 
-    # TODO: corrigir o typing do parâmetro 'cache' e a documentação do método
-    def get_size_cache(self, path: Path, cache: Any) -> bool:
-        """Verifica se a cache do caminho do
-        diretório existe e é válida
+    def check_size_cache(self, path: Path, cache: Dict[Path, Any] | DictProxy[Path, Any]) -> bool:
+        """Verifica se a cache existe, é válida e se não expirou
 
         Args:
-            path (Path): Caminho do diretório
+            path (Path): Caminho cuja cache será verificada
+            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache
 
         Returns:
-            bool: True se a cache do caminho é válida. False, caso contrário
+            bool: True, se a cache está ok. False, caso contrário
         """
         if path not in cache:
             return False
@@ -232,28 +231,32 @@ class ListItemsCommand(BaseCommand):
         
         return True
 
-    # TODO: corrigir o typing do parâmetro 'cache' e a documentação do método
-    def clear_size_cache(self, cache: Any):
+    def clear_size_cache(self, cache: Dict[Path, Any] | DictProxy[Path, Any]):
+        """Limpa os valores de cache inválidos e expirados
+
+        Args:
+            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache que será limpa
+        """
         missing_cache = []
 
         for path, _ in cache.items():
-            if not self.get_size_cache(path, cache):
+            if not self.check_size_cache(path, cache):
                 missing_cache.append(path)
         
         for path in missing_cache:
             cache.pop(path, None)
 
-    # TODO: corrigir o typing do parâmetro 'cache' e a documentação do método
-    def get_directory_size(self, path: Path, cache: Any) -> Tuple[int, bool]:
-        """Calcula o tamanho do diretório dado
+    def get_directory_size(self, path: Path, cache: Dict[Path, Any] | DictProxy[Path, Any]) -> Tuple[int, bool]:
+        """Calcula o tamanho, em bytes, do diretório
 
         Args:
             path (Path): Caminho do diretório
+            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache para otimização
 
         Returns:
-            Tuple[int, bool]: Tamanho do diretório em bytes e se o tamanho é preciso
+            Tuple[int, bool]: O tamanho do diretório e se o cálculo é exato
         """
-        if self.get_size_cache(path, cache):
+        if self.check_size_cache(path, cache):
             return cache[path]["value"]
 
         size = 0
@@ -297,9 +300,16 @@ class ListItemsCommand(BaseCommand):
 
         return size, is_correct
 
-    # TODO: adicionar documentação do método
     def get_subdirectories_size(self, path: Path) -> Dict[Path, List]:
-        if self.get_size_cache(path, subdirectories_size_cache):
+        """Calcula o tamanho dos subdiretórios de um dado diretório
+
+        Args:
+            path (Path): Diretório pai
+
+        Returns:
+            Dict[Path, List]: Lista com os tamanhos dos subdiretórios
+        """
+        if self.check_size_cache(path, subdirectories_size_cache):
             return subdirectories_size_cache[path]["value"]
 
         global directory_size_cache
@@ -323,7 +333,7 @@ class ListItemsCommand(BaseCommand):
                         elif entry.is_dir(follow_symlinks=False):
                             entry_path = Path(entry.path)
 
-                            if self.get_size_cache(entry_path, directory_size_cache):
+                            if self.check_size_cache(entry_path, directory_size_cache):
                                 items[entry_path] = directory_size_cache[entry_path]["value"]
                             else:
                                 subdirectories.append(Path(entry.path))
