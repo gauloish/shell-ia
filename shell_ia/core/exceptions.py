@@ -1,7 +1,6 @@
 from pathlib import Path
 from shell_ia.utils import (
     style_text,
-    style_texts,
 )
 
 MESSAGE_DEFAULT = "Uma falha inesperada ocorreu no Shell-IA"
@@ -51,4 +50,10 @@ class SymbolicLinkLoopError(ShellIAError):
 class ExpandPathError(ShellIAError):
     def __init__(self, path: str | Path):
         self.message = f"Não foi possível expandir o caminho \"{style_text(str(path), "bold green")}\""
+        super().__init__(self.message)
+
+
+class DirectoryExistsError(ShellIAError):
+    def __init__(self, path: str | Path):
+        self.message = f"O diretório \"{style_text(str(path), "bold green")}\" já existe"
         super().__init__(self.message)

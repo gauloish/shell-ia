@@ -74,7 +74,7 @@ def print_response(console: Console, message: str):
 
     panel = Panel(
         grid,
-        title=style_text("RESULTADO", "bold green"),
+        title=style_text("Resultado", "bold white"),
         title_align="left",
         border_style="bright_black",
         expand=False,

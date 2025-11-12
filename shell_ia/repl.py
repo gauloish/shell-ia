@@ -17,6 +17,8 @@ from shell_ia.utils import (
 from shell_ia.wrappers import (
     ListItemsCommand,
     RemoveItemCommand,
+    CreateFileCommand,
+    CreateDirectoryCommand,
     ChangeDirectoryCommand,
     GetCurrentDirectoryCommand,
 )
@@ -26,6 +28,8 @@ COMMAND_REGISTRY = [
     # Comandos do filesystem
     ListItemsCommand(),
     RemoveItemCommand(),
+    CreateFileCommand(),
+    CreateDirectoryCommand(),
 
     # Comando de navigation
     ChangeDirectoryCommand(),
@@ -112,6 +116,10 @@ def start_loop(state: ShellState):
             elif cmd == "pwd":
                 pass
             elif cmd == "rm":
+                args["path"] = user_input[1]
+            elif cmd == "touch":
+                args["path"] = user_input[1]
+            elif cmd == "mkdir":
                 args["path"] = user_input[1]
             else:
                 continue

@@ -6,6 +6,7 @@ from .exceptions import (
     PermissionDeniedError,
     SymbolicLinkLoopError,
     ExpandPathError,
+    DirectoryExistsError,
 )
 
 from .command import (
@@ -20,5 +21,6 @@ __all__ = [
     "PermissionDeniedError",
     "SymbolicLinkLoopError",
     "ExpandPathError",
+    "DirectoryExistsError",
     "BaseCommand",
 ]

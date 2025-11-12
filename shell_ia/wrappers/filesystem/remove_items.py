@@ -5,7 +5,11 @@ from rich.console import Console
 
 from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
-from shell_ia.utils import style_texts
+from shell_ia.utils import (
+    style_text,
+    style_texts,
+    print_response,
+)
 from shell_ia.core import (
     PermissionDeniedError,
     PathNotFoundError,
@@ -13,7 +17,7 @@ from shell_ia.core import (
 
 
 class RemoveItemCommand(BaseCommand):
-    """Implementa o comando 'rm' para arquivos e diretórios
+    """Implementa o comando 'rm' para remover arquivos e diretórios
     """
     name = "rm"
 
@@ -34,21 +38,21 @@ class RemoveItemCommand(BaseCommand):
         resolved_path = state.resolve_path(path)
         
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError(path)
+            raise PermissionDeniedError(resolved_path)
         
         if not resolved_path.exists():
-            raise PathNotFoundError(path)
+            raise PathNotFoundError(resolved_path)
             
         try:
             if resolved_path.is_dir():
                 shutil.rmtree(resolved_path)
             else:
                 os.remove(resolved_path)
-                
-            console.print(style_texts(
-                ("Item removido: ", "white"),
-                (str(resolved_path), "red"),
-            ))
+
+            print_response(
+                console,
+                f"O item {style_text(str(resolved_path), "bold green")} foi removido!!!"
+            )
             
         except PermissionError:
-            raise PermissionDeniedError(path)
+            raise PermissionDeniedError(resolved_path)
