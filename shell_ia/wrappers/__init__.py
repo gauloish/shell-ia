@@ -2,6 +2,7 @@ from .filesystem import (
     ListItemsCommand,
     RemoveItemCommand,
     CopyItemCommand,
+    MoveItemCommand,
     CreateFileCommand,
     CreateDirectoryCommand,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "ListItemsCommand",
     "RemoveItemCommand",
     "CopyItemCommand",
+    "MoveItemCommand",
     "CreateFileCommand",
     "CreateDirectoryCommand",
 

@@ -19,6 +19,20 @@ class CopyItemCommand(BaseCommand):
     name = "cp"
 
     def execute(self, state: ShellState, console: Console, source: str, target: str):
+        """Copia de 'source' para 'target'
+
+        Args:
+            state (ShellState): Estado do shell
+            console (Console): Console que irá imprimir a saída do comando
+            source (str): Item a ser copiado (origem)
+            target (str): Item que receberá a cópia (destino)
+
+        Raises:
+            PermissionDeniedError: Lançada quando o caminho de 'target' está fora da $HOME
+            PathNotFoundError: Lançada quando o caminho de 'source' não existe
+            PermissionDeniedError: Lançada quando o usuário não tem permissão para manipular
+            os arquivos de 'source' ou 'target'
+        """
         resolved_source = state.resolve_path(source)
         resolved_target = state.resolve_path(target)
         
@@ -40,5 +54,6 @@ class CopyItemCommand(BaseCommand):
             )
 
         except PermissionError:
+            # TODO: melhorar as mensagens de das exceções
             raise PermissionDeniedError(resolved_target)
         
