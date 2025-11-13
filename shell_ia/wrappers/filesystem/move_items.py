@@ -1,0 +1,56 @@
+import shutil
+
+from rich.console import Console
+
+from shell_ia.core import BaseCommand
+from shell_ia.state import ShellState
+from shell_ia.utils import (
+    style_text,
+    print_response,
+)
+from shell_ia.core import (
+    PermissionDeniedError,
+    PathNotFoundError,
+)
+
+
+class MoveItemCommand(BaseCommand):
+    """Implementa o comando 'mv' que move/renomeia um diretório
+    """
+    name = "mv"
+
+    def execute(self, state: ShellState, console: Console, source: str, target: str):
+        """Move/renomeia um diretório/arquivo a outro
+
+        Args:
+            state (ShellState): Estado do shell
+            console (Console): Console que irá imprimir as saídas do comando
+            source (str): Caminho de origem
+            target (str): Caminho de destino
+
+        Raises:
+            PermissionDeniedError: Lançada se o destino estiver fora da $HOME
+            PathNotFoundError: Lançada se a origem não existir
+            PermissionDeniedError: Lançada se o usuário não tiver permissão para
+            manipular os itens de origem e destino
+        """
+        resolved_source = state.resolve_path(source)
+        resolved_target = state.resolve_path(target)
+        
+        if not state.check_path_scope(resolved_target):
+            raise PermissionDeniedError(resolved_target)
+
+        if not resolved_source.exists():
+            raise PathNotFoundError(resolved_source)
+
+        try:
+            shutil.move(resolved_source, resolved_target)
+
+            print_response(
+                console,
+                f"O item {style_text(str(resolved_source), "bold green")} foi movido para {style_text(str(resolved_target), "bold green")}."
+            )
+            
+        except PermissionError:
+            # TODO: melhorar as mensagens de das exceções
+            raise PermissionDeniedError(resolved_target)
