@@ -3,7 +3,7 @@
 # shell.ia
 
 202301434 - Emmanuel Fernandes Castro <br>
-202301444 - Gabriel Soares Vieria <br>
+202301444 - Gabriel Soares Vieira <br>
 202301467 - Luiz Guilherme Dias Catulio <br>
 202301473 - Matheus Guilherme de Oliveira Moreno <br>
 202301476 - Monik Alves da Costa <br>
