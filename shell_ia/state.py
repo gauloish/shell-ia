@@ -1,5 +1,6 @@
 import os
 import platform
+import subprocess
 import ctypes
 import getpass
 from pathlib import Path
@@ -88,6 +89,11 @@ class ShellState:
             self.cwd = self.home
 
         os.chdir(self.cwd)
+
+        if self.system == "Windows":
+            subprocess.run("cls", shell=True)
+        elif self.system in ("Linux", "Darwin"):
+            subprocess.run(["clear"])
 
     def get_cwd(self) -> Path:
         """Retorna o caminho do diretório atual do shell
