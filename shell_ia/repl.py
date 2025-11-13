@@ -11,13 +11,14 @@ from shell_ia.state import ShellState
 from shell_ia.core import ShellIAError
 from shell_ia.utils import (
     style_text,
-    # style_texts,
     print_error,
 )
+from shell_ia.cli_parser import parse_cli_command
 from shell_ia.wrappers import (
     ListItemsCommand,
     RemoveItemCommand,
     CopyItemCommand,
+    MoveItemCommand,
     CreateFileCommand,
     CreateDirectoryCommand,
     ChangeDirectoryCommand,
@@ -30,6 +31,7 @@ COMMAND_REGISTRY = [
     ListItemsCommand(),
     RemoveItemCommand(),
     CopyItemCommand(),
+    MoveItemCommand(),
     CreateFileCommand(),
     CreateDirectoryCommand(),
 
@@ -84,50 +86,13 @@ def start_loop(state: ShellState):
                 placeholder=placeholder
             )
 
-            user_input = user_input.split()
+            result = parse_cli_command(user_input)
 
-            cmd = user_input[0]
-            args = {}
-
-            if cmd == "ls":
-                if len(user_input) == 1:
-                    args = {}
-                elif len(user_input) >= 2:
-                    if "-l" in user_input:
-                        args["detailed"] = True
-                        user_input.remove("-l")
-                    elif "-a" in user_input:
-                        args["show_hidden"] = True
-                        user_input.remove("-a")
-                    elif "-la" in user_input:
-                        args["show_hidden"] = True
-                        args["detailed"] = True
-                        user_input.remove("-la")
-                    elif "-al" in user_input:
-                        args["show_hidden"] = True
-                        args["detailed"] = True
-                        user_input.remove("-al")
-
-                    if len(user_input) >= 2:
-                        args["path"] = user_input[1]
-            elif cmd == "cd":
-                if len(user_input) == 1:
-                    args["path"] = "."
-                elif len(user_input) > 1:
-                    args["path"] = user_input[1]
-            elif cmd == "pwd":
-                pass
-            elif cmd == "rm":
-                args["path"] = user_input[1]
-            elif cmd == "touch":
-                args["path"] = user_input[1]
-            elif cmd == "mkdir":
-                args["path"] = user_input[1]
-            elif cmd == "cp":
-                args["source"] = user_input[1]
-                args["target"] = user_input[2]
-            else:
+            if result is None:
                 continue
+
+            cmd = result["cmd"]
+            args = result["args"]
 
             try:
                 COMMAND_MAP[cmd].execute(state, console, **args)
