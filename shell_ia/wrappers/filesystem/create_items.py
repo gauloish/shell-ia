@@ -27,13 +27,13 @@ class CreateFileCommand(BaseCommand):
 
         Raises:
             PermissionDeniedError: Lançada se o arquivo estiver fora da $HOME
-            PermissionDeniedError: Lançada se o usuário não tiver permissão
+            PermissionDeniedError: Lançada se o usuário não tiver permissão para criar o arquivo
             para criar o arquivo no caminho especificado
         """
         resolved_path = state.resolve_path(path)
         
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError(resolved_path)
+            raise PermissionDeniedError().format(resolved_path)
         
         try:
             resolved_path.touch()
@@ -44,7 +44,7 @@ class CreateFileCommand(BaseCommand):
             )
 
         except PermissionError:
-            raise PermissionDeniedError(resolved_path)
+            raise PermissionDeniedError("Permissão negada ao criar o arquivo \"{}\"").format(resolved_path)
 
 
 class CreateDirectoryCommand(BaseCommand):
@@ -68,7 +68,7 @@ class CreateDirectoryCommand(BaseCommand):
         resolved_path = state.resolve_path(path)
         
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError(resolved_path)
+            raise PermissionDeniedError().format(resolved_path)
         
         try:
             resolved_path.mkdir(parents=False, exist_ok=False)
@@ -79,7 +79,7 @@ class CreateDirectoryCommand(BaseCommand):
             )
 
         except FileExistsError:
-            raise DirectoryExistsError(resolved_path)
+            raise DirectoryExistsError().format(resolved_path)
         
         except PermissionError:
-            raise PermissionDeniedError(resolved_path)
+            raise PermissionDeniedError("Permissão negada ao criar o diretório \"{}\"").format(resolved_path)

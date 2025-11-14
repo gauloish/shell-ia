@@ -57,7 +57,7 @@ class ListItemsCommand(BaseCommand):
         resolved_path = state.resolve_path(path)
 
         if not resolved_path.exists():
-            raise PathNotFoundError(resolved_path)
+            raise PathNotFoundError().format(resolved_path)
         
         items = self.list_items(resolved_path, detailed, show_hidden)
         console.print()
