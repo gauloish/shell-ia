@@ -65,9 +65,9 @@ class ShellState:
 
         if is_super_user:
             raise ShellSecurityError(style_texts(
-                f"O Shell-IA foi projetado para {style_text("NÃO", "bold yellow")} ser executado por um superusuário ({style_text(self.username, "cyan")}).\n",
+                "O Shell-IA foi projetado para {} ser executado por um superusuário ({}).\n",
                 ("Por favor, execute-o como um usuário convencional.", "dim white")
-            ))
+            )).format(style_text("NÃO", "bold yellow"), style_text(self.username, "cyan"))
         
         try:
             self.home = Path.home()
@@ -77,6 +77,7 @@ class ShellState:
                     "O Shell-IA foi projetado para ser executado somente quando $HOME estiver definida.\n",
                     ("Por favor, execute-o em um ambiente adequado.", "dim white")
                 ))
+
             elif self.system == "Windows":
                 raise ShellSecurityError(style_texts(
                     "O Shell-IA foi projetado para ser executado somente quando $USERPROFILE estiver definida.\n",
@@ -119,26 +120,26 @@ class ShellState:
         target_path = self.resolve_path(path)
 
         if not target_path.exists():
-            raise PathNotFoundError(target_path)
+            raise PathNotFoundError().format(target_path)
 
         if not target_path.is_dir():
-            raise PathNotADirectoryError(target_path)
+            raise PathNotADirectoryError().format(target_path)
 
         try:
             os.chdir(target_path)
             self.cwd = target_path
 
         except PermissionError:
-            raise PermissionDeniedError(target_path)
+            raise PermissionDeniedError().format(target_path)
         
         except FileNotFoundError:
-            raise PathNotFoundError(target_path)
+            raise PathNotFoundError().format(target_path)
 
         except NotADirectoryError:
-            raise PathNotADirectoryError(target_path)
+            raise PathNotADirectoryError().format(target_path)
 
         except OSError:
-            raise ShellIAError(f"Falha inesperada ao mudar o diretório de trabalho para \"{target_path}\"")
+            raise ShellIAError("Falha inesperada ao mudar o diretório de trabalho atual para \"{}\"").format(target_path)
 
     def get_display_cwd(self, short: bool = True) -> str:
         """Retorna uma visualização formatada do caminho
@@ -199,7 +200,7 @@ class ShellState:
         try:
             expanded_path = Path(path).expanduser()
         except RuntimeError:
-            raise ExpandPathError(path)
+            raise ExpandPathError().format(path)
 
         try:
             if expanded_path.is_absolute():
@@ -210,10 +211,10 @@ class ShellState:
             return resolved_path
 
         except RuntimeError:
-            raise SymbolicLinkLoopError(path)
+            raise SymbolicLinkLoopError().format(expanded_path)
 
         except PermissionError:
-            raise PermissionDeniedError(path)
+            raise PermissionDeniedError().format(expanded_path)
     
     def check_path_scope(self, path: Path) -> bool:
         """Verifica se o caminho está na $HOME

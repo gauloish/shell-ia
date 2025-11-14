@@ -1,59 +1,55 @@
-from pathlib import Path
-from shell_ia.utils import (
-    style_text,
-)
-
-MESSAGE_DEFAULT = "Uma falha inesperada ocorreu no Shell-IA"
+DEFAULT_MESSAGE = "Uma falha inesperada ocorreu no Shell-IA"
+SHELL_SECURITY_MESSAGE_ERROR = "Uma falha de segurança ocorreu no Shell-IA"
+PATH_NOT_FOUND_DEFAULT_MESSAGE = "O caminho \"{}\" não foi encontrado"
+PERMISSION_DENIED_DEFAULT_MESSAGE = "Permissão negada ao acessar o caminho \"{}\""
+PATH_NOT_A_DIRECTORY_DEFAULT_MESSAGE = "O caminho \"{}\" não é um diretório"
+SYMBOLIC_LINK_LOOP_DEFAULT_MESSAGE = "Loop de link simbólico detectado no caminho \"{}\""
+EXPAND_PATH_DEFAULT_MESSAGE = "Não foi possível expandir o caminho \"{}\""
+DIRECTORY_EXISTS_DEFAULT_MESSAGE = "O diretório \"{}\" já existe"
 
 
 class ShellIAError(Exception):
-    def __init__(self, message: str = MESSAGE_DEFAULT):
+    def __init__(self, message: str = DEFAULT_MESSAGE):
         super().__init__(message)
         self.message = message
 
+    def format(self, *args, **kwargs):
+        self.message = self.message.format(*args, **kwargs)
+        return self
 
+
+# Exceções do Shell
 class ShellSecurityError(ShellIAError):
-    def __init__(self, message: str = MESSAGE_DEFAULT):
-        # self.message = style_texts(
-        #     ("\n 🚨 ERRO DE SEGURANÇA 🚨 \n", "bold white on red"),
-        #     message,
-        # )
-
+    def __init__(self, message: str = SHELL_SECURITY_MESSAGE_ERROR):
         super().__init__(message)
 
 
 # Exceções do Filesystem
 class PathNotFoundError(ShellIAError):
-    def __init__(self, path: str | Path):
-        self.message = f"O caminho {style_text(str(path), "bold green")} não foi encontrado"
-        super().__init__(self.message)
+    def __init__(self, message: str = PATH_NOT_FOUND_DEFAULT_MESSAGE):
+        super().__init__(message)
 
 
 class PermissionDeniedError(ShellIAError):
-    def __init__(self, path: str | Path):
-        self.message = f"Permissão negada ao acessar o caminho \"{style_text(str(path), "bold green")}\""
-        super().__init__(self.message)
+    def __init__(self, message: str = PERMISSION_DENIED_DEFAULT_MESSAGE):
+        super().__init__(message)
 
 
 class PathNotADirectoryError(ShellIAError):
-    def __init__(self, path: str | Path):
-        self.message = f"O caminho \"{style_text(str(path), "bold green")}\" não é um diretório"
-        super().__init__(self.message)
+    def __init__(self, message: str = PATH_NOT_A_DIRECTORY_DEFAULT_MESSAGE):
+        super().__init__(message)
 
 
 class SymbolicLinkLoopError(ShellIAError):
-    def __init__(self, path: str | Path):
-        self.message = f"Loop de link simbólico detectado no caminho \"{style_text(str(path), "bold green")}\""
-        super().__init__(self.message)
+    def __init__(self, message: str = SYMBOLIC_LINK_LOOP_DEFAULT_MESSAGE):
+        super().__init__(message)
 
 
 class ExpandPathError(ShellIAError):
-    def __init__(self, path: str | Path):
-        self.message = f"Não foi possível expandir o caminho \"{style_text(str(path), "bold green")}\""
-        super().__init__(self.message)
+    def __init__(self, message: str = EXPAND_PATH_DEFAULT_MESSAGE):
+        super().__init__(message)
 
 
 class DirectoryExistsError(ShellIAError):
-    def __init__(self, path: str | Path):
-        self.message = f"O diretório \"{style_text(str(path), "bold green")}\" já existe"
-        super().__init__(self.message)
+    def __init__(self, message: str = DIRECTORY_EXISTS_DEFAULT_MESSAGE):
+        super().__init__(message)
