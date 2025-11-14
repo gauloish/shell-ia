@@ -65,12 +65,12 @@ def print_error(console: Console, message: str):
 
 
 def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, message: str = RESPONSE_DEFAULT_MESSAGE):
-    """Imprime a mensagem do resultado de um comando de maneira formatadas
+    """Imprime a mensagem formatada do resultado de um comando
 
     Args:
         console (Console): Console que irá imprimir a mensagem
-        title (str): O título da mensagem que será impressa
-        message (str): A mensagem que será impressa
+        title (str, optional): O título da mensagem. Defaults to RESPONSE_DEFAULT_TITLE.
+        message (str, optional): A mensagem que será impressa. Defaults to RESPONSE_DEFAULT_MESSAGE.
     """
     grid = Table.grid(expand=False)
     grid.add_column()
