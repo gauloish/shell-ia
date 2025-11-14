@@ -5,6 +5,9 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+RESPONSE_DEFAULT_TITLE = "Resultado"
+RESPONSE_DEFAULT_MESSAGE = "A operação foi executada com sucesso"
+
 
 def style_text(text: str, tags: str) -> str:
     """Adiciona formatação estilizada para o texto
@@ -61,11 +64,12 @@ def print_error(console: Console, message: str):
     console.print(panel)
 
 
-def print_response(console: Console, message: str):
+def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, message: str = RESPONSE_DEFAULT_MESSAGE):
     """Imprime a mensagem do resultado de um comando de maneira formatadas
 
     Args:
         console (Console): Console que irá imprimir a mensagem
+        title (str): O título da mensagem que será impressa
         message (str): A mensagem que será impressa
     """
     grid = Table.grid(expand=False)
@@ -74,7 +78,7 @@ def print_response(console: Console, message: str):
 
     panel = Panel(
         grid,
-        title=style_text("Resultado", "bold white"),
+        title=style_text(title, "bold white"),
         title_align="left",
         border_style="bright_black",
         expand=False,
