@@ -37,10 +37,10 @@ class RemoveItemCommand(BaseCommand):
         resolved_path = state.resolve_path(path)
         
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError(resolved_path)
+            raise PermissionDeniedError().format(resolved_path)
         
         if not resolved_path.exists():
-            raise PathNotFoundError(resolved_path)
+            raise PathNotFoundError().format(resolved_path)
             
         try:
             if resolved_path.is_dir():
@@ -50,8 +50,8 @@ class RemoveItemCommand(BaseCommand):
 
             print_response(
                 console,
-                f"O item {style_text(str(resolved_path), "bold green")} foi removido."
+                message="O item \"{}\" foi removido.".format(style_text(str(resolved_path), "bold green"))
             )
             
         except PermissionError:
-            raise PermissionDeniedError(resolved_path)
+            raise PermissionDeniedError().format(resolved_path)
