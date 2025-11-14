@@ -38,12 +38,13 @@ class MoveItemCommand(BaseCommand):
         resolved_target = state.resolve_path(target)
         
         if not state.check_path_scope(resolved_target):
-            raise PermissionDeniedError(resolved_target)
+            raise PermissionDeniedError().format(resolved_target)
 
         if not resolved_source.exists():
-            raise PathNotFoundError(resolved_source)
+            raise PathNotFoundError().format(resolved_source)
 
         try:
+            # TODO: tratar casos de borda e tornar a implementação mais generalista
             shutil.move(resolved_source, resolved_target)
 
             print_response(
@@ -53,4 +54,4 @@ class MoveItemCommand(BaseCommand):
             
         except PermissionError:
             # TODO: melhorar as mensagens de das exceções
-            raise PermissionDeniedError(resolved_target)
+            raise PermissionDeniedError().format(resolved_target)

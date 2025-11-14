@@ -37,23 +37,35 @@ class CopyItemCommand(BaseCommand):
         resolved_target = state.resolve_path(target)
         
         if not state.check_path_scope(resolved_target):
-            raise PermissionDeniedError(resolved_target)
+            raise PermissionDeniedError().format(resolved_target)
         
         if not resolved_source.exists():
-            raise PathNotFoundError(resolved_source)
+            raise PathNotFoundError().format(resolved_source)
         
         try:
+            # TODO: tratar casos de borda e buscar uma implementação mais generalista
             if resolved_source.is_dir():
                 shutil.copytree(resolved_source, resolved_target, dirs_exist_ok=True)
+
+                print_response(
+                    console,
+                    message="O diretório \"{}\" foi copiado para \"{}\".".format(
+                        style_text(str(resolved_source), "bold green"),
+                        style_text(str(resolved_target), "bold green")
+                    )
+                )
+
             else:
                 shutil.copy2(resolved_source, resolved_target)
 
-            print_response(
-                console,
-                f"O item {style_text(str(resolved_source), "bold green")} foi copiado para {style_text(str(resolved_target), "bold green")}."
-            )
+                print_response(
+                    console,
+                    message="O arquivo \"{}\" foi copiado para \"{}\".".format(
+                        style_text(str(resolved_source), "bold green"),
+                        style_text(str(resolved_target), "bold green")
+                    )
+                )
 
         except PermissionError:
-            # TODO: melhorar as mensagens de das exceções
-            raise PermissionDeniedError(resolved_target)
+            raise PermissionDeniedError("Permissão negada ao ler \"{}\" e/ou copiar para \"{}\"").format(resolved_source, resolved_target)
         
