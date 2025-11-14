@@ -45,13 +45,19 @@ class RemoveItemCommand(BaseCommand):
         try:
             if resolved_path.is_dir():
                 shutil.rmtree(resolved_path)
+
+                print_response(
+                    console,
+                    message="O diretório \"{}\" foi removido.".format(style_text(str(resolved_path), "bold green"))
+                )
+            
             else:
                 os.remove(resolved_path)
 
-            print_response(
-                console,
-                message="O item \"{}\" foi removido.".format(style_text(str(resolved_path), "bold green"))
-            )
+                print_response(
+                    console,
+                    message="O arquivo \"{}\" foi removido.".format(style_text(str(resolved_path), "bold green"))
+                )
             
         except PermissionError:
             raise PermissionDeniedError().format(resolved_path)
