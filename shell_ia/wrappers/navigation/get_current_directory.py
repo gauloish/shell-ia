@@ -1,6 +1,6 @@
 from rich.console import Console
 from rich.panel import Panel
-from rich.columns import Columns
+from rich.table import Table
 from shell_ia.core.command import BaseCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import style_text
@@ -8,9 +8,6 @@ from shell_ia.utils import style_text
 
 class GetCurrentDirectoryCommand(BaseCommand):
     """Simula o comando "pwd" do padrão POSIX
-
-    Args:
-        BaseCommand (_type_): _description_
     """
     name = "pwd"
 
@@ -24,16 +21,17 @@ class GetCurrentDirectoryCommand(BaseCommand):
         display_cwd = state.get_display_cwd(short=False)
         display_cwd = style_text(display_cwd, "bold green")
 
-        if True:
-            console.print(Panel(
-                Columns([display_cwd], expand=False),
-                title=style_text("Diretório de Trabalho Atual", "bold white"),
-                border_style="bold dim",
-                style="white",
-                expand=False,
-                title_align="left",
-            ))
-        else:
-            console.print(f"Diretório de trabalho atual: {display_cwd}.\n")
+        grid = Table.grid(expand=False)
 
+        grid.add_column()
+        grid.add_row(display_cwd)
 
+        panel = Panel.fit(
+            grid,
+            title=style_text("Diretório de Trabalho Atual", "bold white"),
+            border_style="bright_black",
+            style="white",
+            title_align="left",
+        )
+
+        console.print(panel)
