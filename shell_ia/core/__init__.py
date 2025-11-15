@@ -1,6 +1,7 @@
 from .exceptions import (
     ShellIAError,
     ShellSecurityError,
+    SystemSupportError,
     PathNotFoundError,
     PathNotADirectoryError,
     PermissionDeniedError,
@@ -16,6 +17,7 @@ from .command import (
 __all__ = [
     "ShellIAError",
     "ShellSecurityError",
+    "SystemSupportError",
     "PathNotFoundError",
     "PathNotADirectoryError",
     "PermissionDeniedError",
