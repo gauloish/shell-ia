@@ -8,6 +8,7 @@ from pathlib import Path
 from shell_ia.core import (
     ShellIAError,
     ShellSecurityError,
+    SystemSupportError,
     PathNotFoundError,
     PathNotADirectoryError,
     PermissionDeniedError,
@@ -27,6 +28,9 @@ class ShellState:
 
         self.system = platform.system()
         is_super_user = False
+
+        if self.system == "Darwin":
+            self.system = "macOS"
         
         try:
             self.username = getpass.getuser()
@@ -34,8 +38,7 @@ class ShellState:
             self.username = "N/A"
         
         if self.system not in ("Windows", "Linux", "Darwin"):
-            # TODO: corrigir a exceção lançada
-            raise Exception()
+            raise SystemSupportError().format(self.system)
 
         try:
             if self.system in ("Linux", "Darwin"):

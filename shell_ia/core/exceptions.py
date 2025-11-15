@@ -1,5 +1,6 @@
 DEFAULT_MESSAGE = "Uma falha inesperada ocorreu no Shell-IA"
-SHELL_SECURITY_MESSAGE_ERROR = "Uma falha de segurança ocorreu no Shell-IA"
+SHELL_SECURITY_DEFAULT_MESSAGE = "Uma falha de segurança ocorreu no Shell-IA"
+SYSTEM_SUPPORT_DEFAULT_MESSAGE = "O Shell-IA não foi projetado para executar na plataforma \"{}\""
 PATH_NOT_FOUND_DEFAULT_MESSAGE = "O caminho \"{}\" não foi encontrado"
 PERMISSION_DENIED_DEFAULT_MESSAGE = "Permissão negada ao acessar o caminho \"{}\""
 PATH_NOT_A_DIRECTORY_DEFAULT_MESSAGE = "O caminho \"{}\" não é um diretório"
@@ -20,7 +21,12 @@ class ShellIAError(Exception):
 
 # Exceções do Shell
 class ShellSecurityError(ShellIAError):
-    def __init__(self, message: str = SHELL_SECURITY_MESSAGE_ERROR):
+    def __init__(self, message: str = SHELL_SECURITY_DEFAULT_MESSAGE):
+        super().__init__(message)
+
+
+class SystemSupportError(ShellIAError):
+    def __init__(self, message: str = SYSTEM_SUPPORT_DEFAULT_MESSAGE):
         super().__init__(message)
 
 
