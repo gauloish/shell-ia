@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Tuple
 
 from rich.markup import escape
@@ -40,6 +41,21 @@ def style_texts(*texts: Tuple[str, str] | str) -> str:
             result += text
     
     return result
+
+
+def style_path(path: Path | str, style: str = "bold green") -> str:
+    """Estiliza os caminhos nas mensagens de saída dos comando
+
+    Args:
+        path (Path | str): Caminho que será estilizado
+        style (str, optional): Estilo do caminho. Defaults to "bold green".
+
+    Returns:
+        str: O texto com o caminho estilizado
+    """
+    path = str(path)
+
+    return "\"{}\"".format(style_text(path, style))
 
 
 def print_error(console: Console, message: str):
