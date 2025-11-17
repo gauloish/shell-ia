@@ -2,7 +2,7 @@ from rich.console import Console
 from shell_ia.core.command import BaseCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
-    style_text,
+    style_path,
     print_response,
 )
 
@@ -20,6 +20,9 @@ class GetCurrentDirectoryCommand(BaseCommand):
             console (Console): Console usado para imprimir as saídas do comando
         """
         cwd = state.get_display_cwd(short=False)
-        cwd = style_text(cwd, "bold green")
 
-        print_response(console, "Diretório de Trabalho Atual", cwd)
+        print_response(
+            console,
+            title="Diretório de Trabalho Atual",
+            message=style_path(cwd)
+        )
