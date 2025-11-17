@@ -6,7 +6,7 @@ from rich.console import Console
 from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
-    style_text,
+    style_path,
     print_response,
 )
 from shell_ia.core import (
@@ -37,10 +37,10 @@ class RemoveItemCommand(BaseCommand):
         resolved_path = state.resolve_path(path)
         
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError().format(resolved_path)
+            raise PermissionDeniedError().format(style_path(resolved_path))
         
         if not resolved_path.exists():
-            raise PathNotFoundError().format(resolved_path)
+            raise PathNotFoundError().format(style_path(resolved_path))
             
         try:
             if resolved_path.is_dir():
@@ -48,7 +48,7 @@ class RemoveItemCommand(BaseCommand):
 
                 print_response(
                     console,
-                    message="O diretório \"{}\" foi removido.".format(style_text(str(resolved_path), "bold green"))
+                    message="O diretório {} foi removido.".format(style_path(resolved_path))
                 )
             
             else:
@@ -56,8 +56,8 @@ class RemoveItemCommand(BaseCommand):
 
                 print_response(
                     console,
-                    message="O arquivo \"{}\" foi removido.".format(style_text(str(resolved_path), "bold green"))
+                    message="O arquivo {} foi removido.".format(style_path(resolved_path))
                 )
             
         except PermissionError:
-            raise PermissionDeniedError().format(resolved_path)
+            raise PermissionDeniedError().format(style_path(resolved_path))

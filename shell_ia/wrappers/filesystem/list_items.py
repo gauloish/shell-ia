@@ -15,7 +15,11 @@ from rich.panel import Panel
 
 from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
-from shell_ia.utils import style_text, style_texts
+from shell_ia.utils import (
+    style_text,
+    style_path,
+    style_texts
+)
 
 from shell_ia.core.exceptions import (
     PathNotFoundError,
@@ -51,13 +55,12 @@ class ListItemsCommand(BaseCommand):
 
         Raises:
             PathNotFoundError: Lançada caso o caminho do diretório não seja encontrado
-            ShellIAError: Lançada caso ocorra alguma falha inesperada na função
         """
 
         resolved_path = state.resolve_path(path)
 
         if not resolved_path.exists():
-            raise PathNotFoundError().format(resolved_path)
+            raise PathNotFoundError().format(style_path(resolved_path))
         
         items = self.list_items(resolved_path, detailed, show_hidden)
         console.print()
@@ -147,7 +150,7 @@ class ListItemsCommand(BaseCommand):
 
         panel = Panel.fit(
             output,
-            title=style_texts(("Conteúdo de ", "white"), (str(path), "bold green")),
+            title=style_texts(("Conteúdo de ", "white"), style_path(path)),
             border_style="bright_black",
             style="white",
             safe_box=True,
@@ -164,7 +167,7 @@ class ListItemsCommand(BaseCommand):
             items (List[Dict]): Os itens a serem impressos
         """
         table = Table(
-            title=style_texts(("Detalhes de ", "white"), (str(path), "bold green")),
+            title=style_texts(("Detalhes de ", "white"), style_path(path)),
             title_style="white",
             show_header=True,
             border_style="bright_black"
