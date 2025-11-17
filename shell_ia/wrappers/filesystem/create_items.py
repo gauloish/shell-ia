@@ -3,7 +3,7 @@ from rich.console import Console
 from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
-    style_text,
+    style_path,
     print_response,
 )
 from shell_ia.core import (
@@ -33,18 +33,27 @@ class CreateFileCommand(BaseCommand):
         resolved_path = state.resolve_path(path)
         
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError().format(resolved_path)
+            raise PermissionDeniedError().format(style_path(resolved_path))
         
         try:
-            resolved_path.touch()
+            if resolved_path.exists():
+                resolved_path.touch(exist_ok=True)
 
-            print_response(
-                console,
-                f"O arquivo {style_text(str(resolved_path), "bold green")} foi criado."
-            )
+                print_response(
+                    console,
+                    message="O arquivo {} já existe e foi atualizado.".format(style_path(resolved_path))
+                )
+                
+            else:
+                resolved_path.touch(exist_ok=True)
+
+                print_response(
+                    console,
+                    message="O arquivo {} foi criado.".format(style_path(resolved_path))
+                )
 
         except PermissionError:
-            raise PermissionDeniedError("Permissão negada ao criar o arquivo \"{}\"").format(resolved_path)
+            raise PermissionDeniedError("Permissão negada ao criar o arquivo {}").format(style_path(resolved_path))
 
 
 class CreateDirectoryCommand(BaseCommand):
@@ -68,18 +77,18 @@ class CreateDirectoryCommand(BaseCommand):
         resolved_path = state.resolve_path(path)
         
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError().format(resolved_path)
+            raise PermissionDeniedError().format(style_path(resolved_path))
         
         try:
             resolved_path.mkdir(parents=False, exist_ok=False)
 
             print_response(
                 console,
-                f"O diretório {style_text(str(resolved_path), "bold green")} foi criado."
+                message="O diretório {} foi criado.".format(style_path(resolved_path))
             )
 
         except FileExistsError:
-            raise DirectoryExistsError().format(resolved_path)
+            raise DirectoryExistsError().format(style_path(resolved_path))
         
         except PermissionError:
-            raise PermissionDeniedError("Permissão negada ao criar o diretório \"{}\"").format(resolved_path)
+            raise PermissionDeniedError("Permissão negada ao criar o diretório {}").format(style_path(resolved_path))
