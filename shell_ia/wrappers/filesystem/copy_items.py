@@ -4,12 +4,13 @@ from rich.console import Console
 from shell_ia.core import BaseCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
-    style_text,
+    style_path,
     print_response,
 )
 from shell_ia.core import (
     PermissionDeniedError,
     PathNotFoundError,
+    PathNotADirectoryError,
 )
 
 
@@ -37,10 +38,10 @@ class CopyItemCommand(BaseCommand):
         resolved_target = state.resolve_path(target)
         
         if not state.check_path_scope(resolved_target):
-            raise PermissionDeniedError().format(resolved_target)
+            raise PermissionDeniedError().format(style_path(resolved_target))
         
         if not resolved_source.exists():
-            raise PathNotFoundError().format(resolved_source)
+            raise PathNotFoundError().format(style_path(resolved_source))
         
         try:
             # TODO: tratar casos de borda e buscar uma implementação mais generalista
@@ -49,9 +50,9 @@ class CopyItemCommand(BaseCommand):
 
                 print_response(
                     console,
-                    message="O diretório \"{}\" foi copiado para \"{}\".".format(
-                        style_text(str(resolved_source), "bold green"),
-                        style_text(str(resolved_target), "bold green")
+                    message="O diretório {} foi copiado para {}.".format(
+                        style_path(resolved_source),
+                        style_path(resolved_target)
                     )
                 )
 
@@ -60,12 +61,20 @@ class CopyItemCommand(BaseCommand):
 
                 print_response(
                     console,
-                    message="O arquivo \"{}\" foi copiado para \"{}\".".format(
-                        style_text(str(resolved_source), "bold green"),
-                        style_text(str(resolved_target), "bold green")
+                    message="O arquivo {} foi copiado para {}.".format(
+                        style_path(resolved_source),
+                        style_path(resolved_target)
                     )
                 )
 
         except PermissionError:
-            raise PermissionDeniedError("Permissão negada ao ler \"{}\" e/ou copiar para \"{}\"").format(resolved_source, resolved_target)
+            raise PermissionDeniedError("Permissão negada ao ler {} e/ou copiar para {}").format(
+                style_path(resolved_source),
+                style_path(resolved_target)
+            )
         
+        except FileExistsError:
+            raise PathNotADirectoryError("Não é possível copiar o diretório {} para o arquivo {}").format(
+                style_path(resolved_source),
+                style_path(resolved_target)
+            )
