@@ -44,7 +44,6 @@ class CopyItemCommand(BaseCommand):
             raise PathNotFoundError().format(style_path(resolved_source))
         
         try:
-            # TODO: tratar casos de borda e buscar uma implementação mais generalista
             if resolved_source.is_dir():
                 shutil.copytree(resolved_source, resolved_target, dirs_exist_ok=True)
 
