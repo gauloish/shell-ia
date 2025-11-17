@@ -12,8 +12,12 @@ from .navigation import (
     GetCurrentDirectoryCommand,
 )
 
+from .search import (
+    FindTextCommand,
+)
+
 __all__ = [
-    # Nomes de "filesystem.py"
+    # Comandos de "filesystem/"
     "ListItemsCommand",
     "RemoveItemCommand",
     "CopyItemCommand",
@@ -21,7 +25,10 @@ __all__ = [
     "CreateFileCommand",
     "CreateDirectoryCommand",
 
-    # Nomes de "navigation.py"
+    # Comandos de "navigation/"
     "ChangeDirectoryCommand",
     "GetCurrentDirectoryCommand",
+
+    # Comandos de "search/"
+    "FindTextCommand",
 ]

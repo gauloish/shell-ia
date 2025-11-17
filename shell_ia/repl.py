@@ -23,6 +23,7 @@ from shell_ia.wrappers import (
     CreateDirectoryCommand,
     ChangeDirectoryCommand,
     GetCurrentDirectoryCommand,
+    FindTextCommand,
 )
 
 
@@ -38,6 +39,9 @@ COMMAND_REGISTRY = [
     # Comando de navigation
     ChangeDirectoryCommand(),
     GetCurrentDirectoryCommand(),
+
+    # Comandos de search
+    FindTextCommand()
 ]
 
 COMMAND_MAP = {cmd.name: cmd for cmd in COMMAND_REGISTRY}
