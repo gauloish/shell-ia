@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Tuple
+from typing import List, Tuple
 
 from rich.markup import escape
 from rich.console import Console
@@ -80,7 +80,7 @@ def print_error(console: Console, message: str):
     console.print(panel)
 
 
-def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, message: str = RESPONSE_DEFAULT_MESSAGE):
+def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, message: str | List[str] = RESPONSE_DEFAULT_MESSAGE):
     """Imprime a mensagem formatada do resultado de um comando
 
     Args:
@@ -90,11 +90,19 @@ def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, messag
     """
     grid = Table.grid(expand=False)
     grid.add_column()
-    grid.add_row(message)
+
+    if isinstance(message, str):
+        message = [message]
+    
+    for i in range(len(message)):
+        grid.add_row(message[i])
+    
+    if title == RESPONSE_DEFAULT_TITLE:
+        title = style_text(title, "bold white")
 
     panel = Panel(
         grid,
-        title=style_text(title, "bold white"),
+        title=title,
         title_align="left",
         border_style="bright_black",
         expand=False,
