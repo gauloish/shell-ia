@@ -111,6 +111,15 @@ def parse_cd(tokens: List[str]) -> Dict[str, Any]:
     return vars(args)
 
 
+def parse_grep(tokens: List[str]) -> Dict[str, Any]:
+    parser = CustomArgumentParser(prog="grep", description="Busca padrão de texto em arquivos do diretório.", add_help=False)
+    parser.add_argument("path", nargs="?", default="~", help="Diretório onde ocorrerá a busca.")
+    parser.add_argument("pattern", nargs="?", default="~", help="Padrão buscado.")
+    
+    args = parser.parse_args(tokens[1:])
+    return vars(args)
+
+
 COMMAND_ALIAS_MAP = {
     "ls": parse_ls,
     "cd": parse_cd,
@@ -120,6 +129,7 @@ COMMAND_ALIAS_MAP = {
     "mkdir": parse_mkdir,
     "cp": parse_cp,
     "mv": parse_mv,
+    "grep": parse_grep,
 }
 
 
@@ -142,5 +152,6 @@ def parse_cli_command(user_input: str) -> Dict[str, Any] | None:
             "cmd": cmd,
             "args": args,
         }
+    
     except Exception:
         return None
