@@ -49,12 +49,13 @@ def start_loop(state: ShellState):
     console = Console()
     console.print(style_text("Bem-vindo ao Shell-IA!!!\n", "bold green"))
 
-    history_file_path = Path.home() / ".shell_ia_history"
+    history_file_path = state.home / ".shell_ia_history"
     history = FileHistory(history_file_path)
 
     custom_style = Style.from_dict({
         "placeholder": "fg:dimgrey",
         "prompt.shell": "bold fg:white",
+        "prompt.username": "bold fg:white",
         "prompt.separator": "fg:white",
         "prompt.path": "fg:white",
         "prompt.dollar": "fg:white",
@@ -73,7 +74,8 @@ def start_loop(state: ShellState):
             prompt_message = FormattedText([
                 ("class:prompt.shell", "shell-ia"),
                 ("class:prompt.separator", ":"),
-                ("class:prompt.path", f"({str(cwd)})"),
+                # ("class:prompt.username", f"{state.username}"),
+                ("class:prompt.path", f"({cwd})"),
                 ("class:prompt.dollar", "$ "),
             ])
 
