@@ -1,12 +1,12 @@
 DEFAULT_MESSAGE = "Uma falha inesperada ocorreu no Shell-IA"
 SHELL_SECURITY_DEFAULT_MESSAGE = "Uma falha de segurança ocorreu no Shell-IA"
-SYSTEM_SUPPORT_DEFAULT_MESSAGE = "O Shell-IA não foi projetado para executar na plataforma \"{}\""
-PATH_NOT_FOUND_DEFAULT_MESSAGE = "O caminho \"{}\" não foi encontrado"
-PERMISSION_DENIED_DEFAULT_MESSAGE = "Permissão negada ao acessar o caminho \"{}\""
-PATH_NOT_A_DIRECTORY_DEFAULT_MESSAGE = "O caminho \"{}\" não é um diretório"
-SYMBOLIC_LINK_LOOP_DEFAULT_MESSAGE = "Loop de link simbólico detectado no caminho \"{}\""
-EXPAND_PATH_DEFAULT_MESSAGE = "Não foi possível expandir o caminho \"{}\""
-DIRECTORY_EXISTS_DEFAULT_MESSAGE = "O diretório \"{}\" já existe"
+SYSTEM_SUPPORT_DEFAULT_MESSAGE = "O Shell-IA não foi projetado para executar na plataforma {}"
+PATH_NOT_FOUND_DEFAULT_MESSAGE = "O caminho {} não foi encontrado"
+PERMISSION_DENIED_DEFAULT_MESSAGE = "Permissão negada ao acessar o caminho {}"
+PATH_NOT_A_DIRECTORY_DEFAULT_MESSAGE = "O caminho {} não é um diretório"
+SYMBOLIC_LINK_LOOP_DEFAULT_MESSAGE = "Loop de link simbólico detectado no caminho {}"
+EXPAND_PATH_DEFAULT_MESSAGE = "Não foi possível expandir o caminho {}"
+DIRECTORY_EXISTS_DEFAULT_MESSAGE = "O diretório {} já existe"
 
 
 class ShellIAError(Exception):
