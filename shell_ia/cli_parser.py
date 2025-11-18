@@ -113,8 +113,19 @@ def parse_cd(tokens: List[str]) -> Dict[str, Any]:
 
 def parse_grep(tokens: List[str]) -> Dict[str, Any]:
     parser = CustomArgumentParser(prog="grep", description="Busca padrão de texto em arquivos do diretório.", add_help=False)
-    parser.add_argument("path", nargs="?", default="~", help="Diretório onde ocorrerá a busca.")
-    parser.add_argument("pattern", nargs="?", default="~", help="Padrão buscado.")
+    parser.add_argument("pattern", nargs="?", help="Padrão buscado.")
+    parser.add_argument("path", nargs="?", default=".", help="Diretório onde ocorrerá a busca.")
+    parser.add_argument("-r", action="store_true", dest="recursive", help="Busca recursiva.")
+    
+    args = parser.parse_args(tokens[1:])
+    return vars(args)
+
+
+def parse_find(tokens: List[str]) -> Dict[str, Any]:
+    parser = CustomArgumentParser(prog="find", description="Busca por arquivos/diretórios cujo nome correspondam a algum padrão.", add_help=False)
+    parser.add_argument("pattern", nargs="?", help="Padrão buscado.")
+    parser.add_argument("path", nargs="?", default=".", help="Diretório onde ocorrerá a busca.")
+    parser.add_argument("-r", action="store_true", dest="recursive", help="Busca recursiva.")
     
     args = parser.parse_args(tokens[1:])
     return vars(args)
@@ -130,6 +141,7 @@ COMMAND_ALIAS_MAP = {
     "cp": parse_cp,
     "mv": parse_mv,
     "grep": parse_grep,
+    "find": parse_find,
 }
 
 
