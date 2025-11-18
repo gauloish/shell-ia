@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from rich.console import Console
 from prompt_toolkit import PromptSession
 from prompt_toolkit.formatted_text import FormattedText
@@ -24,6 +22,7 @@ from shell_ia.wrappers import (
     ChangeDirectoryCommand,
     GetCurrentDirectoryCommand,
     FindTextCommand,
+    FindFilesCommand,
 )
 
 
@@ -36,12 +35,13 @@ COMMAND_REGISTRY = [
     CreateFileCommand(),
     CreateDirectoryCommand(),
 
-    # Comando de navigation
+    # Comandos de navigation
     ChangeDirectoryCommand(),
     GetCurrentDirectoryCommand(),
 
     # Comandos de search
-    FindTextCommand()
+    FindTextCommand(),
+    FindFilesCommand(),
 ]
 
 COMMAND_MAP = {cmd.name: cmd for cmd in COMMAND_REGISTRY}
