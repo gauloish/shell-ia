@@ -2,11 +2,6 @@ import shlex
 import argparse
 from typing import Dict, Any, List
 
-# ----------------------------------------------------------------------
-# 1. EXCEÇÃO CUSTOMIZADA DE PARSING
-#    Usada para capturar erros do argparse e impedir que ele encerre o programa.
-# ----------------------------------------------------------------------
-
 
 class ShellCLIError(Exception):
     """
@@ -14,12 +9,6 @@ class ShellCLIError(Exception):
     É lançada quando argparse falha ou o usuário pede --help.
     """
     pass
-
-# ----------------------------------------------------------------------
-# 2. PARSER CUSTOMIZADO PARA INIBIR SAÍDA DO PROGRAMA
-#    O argparse lança SystemExit ao encontrar um erro ou --help.
-#    Substituímos o método "exit" para lançar nossa exceção customizada.
-# ----------------------------------------------------------------------
 
 
 class CustomArgumentParser(argparse.ArgumentParser):
@@ -32,11 +21,6 @@ class CustomArgumentParser(argparse.ArgumentParser):
             raise ShellCLIError(f"Erro de execução: {message or "Comando inválido"}")
         # Se for status 0 (sucesso ou help), tratamos como um erro de sintaxe para o executor.
         raise ShellCLIError(message or "Ajuda solicitada. Nenhuma ação executada.")
-
-# ----------------------------------------------------------------------
-# 3. PARSERS INDIVIDUAIS
-#    Cada função configura e chama seu parser específico.
-# ----------------------------------------------------------------------
 
 
 def parse_ls(tokens: List[str]) -> Dict[str, Any]:
