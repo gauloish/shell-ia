@@ -14,6 +14,7 @@ from .navigation import (
 
 from .search import (
     FindTextCommand,
+    FindFilesCommand,
 )
 
 __all__ = [
@@ -31,4 +32,5 @@ __all__ = [
 
     # Comandos de "search/"
     "FindTextCommand",
+    "FindFilesCommand",
 ]
