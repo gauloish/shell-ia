@@ -22,13 +22,12 @@ from shell_ia.core import (
 MAX_LENGTH = 80
 
 
-class FindFilesCommand(BaseCommand):
+class FindItemsCommand(BaseCommand):
     """Implementa o comando 'find' que busca arquivos/diretórios cujos nomes/caminhos
     correspondem a algum padrão de texto.
     """
     name = "find"
 
-    # TODO: escrever a documentação do método
     def execute(self,
                 state: ShellState,
                 console: Console,
@@ -62,7 +61,7 @@ class FindFilesCommand(BaseCommand):
             raise PathNotADirectoryError().format(style_path(resolved_path))
 
         try:
-            files = self.get_files(resolved_path, pattern, recursive)
+            items = self.get_items(resolved_path, pattern, recursive)
 
         except PermissionError:
             raise PermissionDeniedError().format(style_path(resolved_path))
@@ -75,11 +74,11 @@ class FindFilesCommand(BaseCommand):
 
         results = []
 
-        for file_number, file in enumerate(files):
+        for item_number, item in enumerate(items):
             try:
                 result = "{}. {}".format(
-                    style_text(str(file_number + 1), "bold white"),
-                    self.style_file(file)
+                    style_text(str(item_number + 1), "bold white"),
+                    self.style_items(item)
                 )
 
                 results.append(result)
@@ -101,7 +100,7 @@ class FindFilesCommand(BaseCommand):
 
         console.print()
 
-    def get_files(self, path: Path, pattern: str, recursive: bool) -> List[Path]:
+    def get_items(self, path: Path, pattern: str, recursive: bool) -> List[Path]:
         """Retorna os arquivos/diretórios cujos nomes correspondem ao padrão fornecido
 
         Args:
@@ -114,34 +113,34 @@ class FindFilesCommand(BaseCommand):
             List[Path]: Lista com os arquivos/diretórios cujos nomes corresponderam
             ao padrão fornecido
         """
-        files = []
+        items = []
 
         if recursive:
-            files = list(path.rglob(pattern))
+            items = list(path.rglob(pattern))
         else:
-            files = list(path.glob(pattern))
+            items = list(path.glob(pattern))
         
-        return files
+        return items
     
-    def style_file(self, file: Path) -> str:
+    def style_items(self, items: Path) -> str:
         """Estiliza o nome do arquivo/diretório para destacá-lo com uma cor diferente
 
         Args:
-            file (Path): Caminho do arquivo/diretório
+            items (Path): Caminho do arquivo/diretório
 
         Returns:
             str: String contendo o caminho do arquivo/diretório e o nome estilizado
         """
-        name = file.name
-        file_str = str(file)
+        name = items.name
+        item_str = str(items)
 
-        for match in re.finditer(name, file_str):
+        for match in re.finditer(name, item_str):
             continue
 
         start, end = match.span()
 
         return style_texts(
-            (file_str[:start], "white"),
-            (file_str[start:end], "bold purple"),
-            (file_str[end:], "white")
+            (item_str[:start], "white"),
+            (item_str[start:end], "bold purple"),
+            (item_str[end:], "white")
         )
