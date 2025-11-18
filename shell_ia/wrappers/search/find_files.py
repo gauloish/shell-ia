@@ -22,8 +22,10 @@ from shell_ia.core import (
 MAX_LENGTH = 80
 
 
-# TODO: escrever a documentação da classe
 class FindFilesCommand(BaseCommand):
+    """Implementa o comando 'find' que busca arquivos/diretórios cujos nomes/caminhos
+    correspondem a algum padrão de texto.
+    """
     name = "find"
 
     # TODO: escrever a documentação do método
@@ -33,6 +35,24 @@ class FindFilesCommand(BaseCommand):
                 pattern: str,
                 path: str = ".",
                 recursive: bool = True):
+        """Imprime uma lista com os caminhos completos de arquivos/diretórios cujos
+        nomes/caminhos correspondem a algum padrão de texto
+
+        Args:
+            state (ShellState): Variável que gerencia o estado interno do shell
+            console (Console): Console que irá imprimir as saídas do comando
+            pattern (str): Padrão de texto que será aplicado nos nomes/caminhos dos arquivos/diretórios
+            path (str, optional): Caminho do diretório onde a busca será realizada. Defaults to ".".
+            recursive (bool, optional): Se True, a busca é feita recursivamente em todos os
+            subdiretórios. Se False, a busca é feita apenas dentro do diretório. Defaults to True.
+
+        Raises:
+            PathNotFoundError: Lançada caso o caminho dado não exista
+            PathNotADirectoryError: Lançada caso o caminho dado não seja um diretório
+            PermissionDeniedError: Lançada caso o usuário não tenha permissão para acessar
+            os arquivos do diretório
+            ShellIAError: Lançada caso ocorra algum problema na busca
+        """
         resolved_path = state.resolve_path(path)
 
         if not resolved_path.exists():
@@ -81,8 +101,19 @@ class FindFilesCommand(BaseCommand):
 
         console.print()
 
-    # TODO: documentar o método
     def get_files(self, path: Path, pattern: str, recursive: bool) -> List[Path]:
+        """Retorna os arquivos/diretórios cujos nomes correspondem ao padrão fornecido
+
+        Args:
+            path (Path): Caminho onde a busca será realizada
+            pattern (str): Padrão de texto do nome dos arquivos/diretórios
+            recursive (bool): Se True, a busca é recursiva no diretório. Caso contrário,
+            a busca ocorre apenas no nível do diretório
+
+        Returns:
+            List[Path]: Lista com os arquivos/diretórios cujos nomes corresponderam
+            ao padrão fornecido
+        """
         files = []
 
         if recursive:
@@ -92,8 +123,15 @@ class FindFilesCommand(BaseCommand):
         
         return files
     
-    # TODO: documentar o método
     def style_file(self, file: Path) -> str:
+        """Estiliza o nome do arquivo/diretório para destacá-lo com uma cor diferente
+
+        Args:
+            file (Path): Caminho do arquivo/diretório
+
+        Returns:
+            str: String contendo o caminho do arquivo/diretório e o nome estilizado
+        """
         name = file.name
         file_str = str(file)
 
