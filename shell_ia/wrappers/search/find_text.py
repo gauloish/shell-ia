@@ -85,7 +85,7 @@ class FindTextCommand(BaseCommand):
                 if match:
                     result = "{}. {}".format(
                         style_text(str(line_number + 1), "bold white"),
-                        self.highlight_matches(line, match)
+                        self.highlight_match(line, match)
                     )
 
                     results.append(result)
@@ -148,7 +148,7 @@ class FindTextCommand(BaseCommand):
             files = [path]
         elif path.is_dir():
             if recursive:
-                files = list(path.rglob('*'))
+                files = list(path.rglob("*"))
             else:
                 files = list(path.iterdir())
         
@@ -156,7 +156,7 @@ class FindTextCommand(BaseCommand):
         
         return files
     
-    def highlight_matches(self, line: str, match: re.Match) -> str:
+    def highlight_match(self, line: str, match: re.Match) -> str:
         """Destaque a primeira correspondência do padrão na linha do texto
 
         Args:
