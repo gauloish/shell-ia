@@ -1,7 +1,10 @@
 import inspect
 from docstring_parser import parse
+from typing import Dict, Any
 
 from .validation import CommandValidator
+from .parser import ArgumentParser
+from .exceptions import ShellCLIError
 
 
 class BaseCommand:
@@ -9,6 +12,12 @@ class BaseCommand:
     """
 
     name = "default_command_name"
+
+    def __init__(self):
+        """Este método deve ser sobrescrito por cada comando filho
+        para criar seus próprios parsers.
+        """
+        self.parser = ArgumentParser()
 
     def execute(self, *args, **kwargs):
         """Este método  deve ser sobrescrito por cada comando filho.
@@ -68,6 +77,33 @@ class BaseCommand:
         }
 
         return tool_schema
+    
+    def parse(self, user_input: str) -> Dict[str, Any]:
+        """Faz o parsing da entrada do usuário com a sintaxe do
+        comando e retorna os argumentos corretamente separados.
+
+        Args:
+            user_input (str): Entrada do usuário.
+
+        Raises:
+            ShellCLIError: Lançada caso não seja possível fazer
+            o parsing da entrada do usuário para o comando.
+
+        Returns:
+            Dict[str, Any]: Argumentos para a execução do comando.
+        """
+        tokens = self.parser.tokenize_user_input(user_input)
+
+        try:
+            result = {
+                "cmd": tokens[0],
+                "args": vars(self.parser.parse_args(tokens[1:])),
+            }
+
+        except Exception:
+            raise ShellCLIError()
+
+        return result
 
     def is_safe(self) -> bool:
         """Esse método deve ser sobrescrito pelas classes abaixo.
@@ -79,6 +115,9 @@ class SafeCommand(BaseCommand):
     """Classe base para todos os comandos seguros do Shell-IA, ou seja, todos
     os comandos que fazem apenas leituras de dados do sistema operacional.
     """
+
+    def __init__(self):
+        super().__init__()
     
     def is_safe(self) -> bool:
         """Indica que o comando implementado é seguro contra escritas ao
@@ -94,6 +133,9 @@ class NotSafeCommand(BaseCommand):
     """Classe base para todos os comandos não seguros do Shell-IA, ou seja, todos
     os comandos que fazem escritas e deleções de dados/processos do sistema operacional.
     """
+
+    def __init__(self):
+        super().__init__()
     
     def is_safe(self) -> bool:
         """Indica que o comando implementado não é seguro, pois executa
