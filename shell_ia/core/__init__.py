@@ -22,7 +22,7 @@ from .parser import (
     CommandParser,
 )
 
-from .validation import (
+from .validator import (
     CommandValidator,
 )
 

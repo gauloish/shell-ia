@@ -2,7 +2,7 @@ import inspect
 from docstring_parser import parse
 from typing import Dict, Any
 
-from .validation import CommandValidator
+from .validator import CommandValidator
 from .parser import CommandParser
 from .exceptions import ShellCLIError
 
