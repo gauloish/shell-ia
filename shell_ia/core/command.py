@@ -3,7 +3,7 @@ from docstring_parser import parse
 
 
 class BaseCommand:
-    """Classe base para todos os comandos do shell-ia.
+    """Classe base para todos os comandos do Shell-IA.
     """
 
     name = "default_command_name"
@@ -18,12 +18,12 @@ class BaseCommand:
         método e a docstring do método 'execute()'.
 
         Returns:
-            dict: JSON Schema para o LLM
+            dict: JSON Schema para o LLM.
         """
 
         sig = inspect.signature(self.execute)
         docstring = inspect.getdoc(self.execute)
-        parsed_docstring = parse(docstring)
+        parsed_docstring = parse(docstring or "")
 
         parameters_schema = {}
         required_params = []
@@ -66,3 +66,38 @@ class BaseCommand:
         }
 
         return tool_schema
+
+    def is_safe(self) -> bool:
+        """Esse método deve ser sobrescrito pelas classes abaixo.
+        """
+        raise NotImplementedError
+
+
+class SafeCommand(BaseCommand):
+    """Classe base para todos os comandos seguros do Shell-IA, ou seja, todos
+    os comandos que fazem apenas leituras de dados do sistema operacional.
+    """
+    
+    def is_safe(self) -> bool:
+        """Indica que o comando implementado é seguro contra escritas ao
+        sistema operacional.
+
+        Returns:
+            bool: Retorna True, pois a classe é para comandos seguros.
+        """
+        return True
+
+
+class NotSafeCommand(BaseCommand):
+    """Classe base para todos os comandos não seguros do Shell-IA, ou seja, todos
+    os comandos que fazem escritas e deleções de dados/processos do sistema operacional.
+    """
+    
+    def is_safe(self) -> bool:
+        """Indica que o comando implementado não é seguro, pois executa
+        escritas e deleções de dados/processos do sistema operacional.
+
+        Returns:
+            bool: Retorna False, pois a classe é para comandos não seguros.
+        """
+        return False
