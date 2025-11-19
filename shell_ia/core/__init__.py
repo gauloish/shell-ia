@@ -13,6 +13,8 @@ from .exceptions import (
 
 from .command import (
     BaseCommand,
+    SafeCommand,
+    NotSafeCommand,
 )
 
 from .validation import (
@@ -31,5 +33,7 @@ __all__ = [
     "ExpandPathError",
     "DirectoryExistsError",
     "BaseCommand",
+    "SafeCommand",
+    "NotSafeCommand",
     "CommandValidator",
 ]
