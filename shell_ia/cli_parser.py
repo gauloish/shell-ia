@@ -37,6 +37,9 @@ class CustomArgumentParser(argparse.ArgumentParser):
         if status != 0:
             raise ShellCLIError(message or "Comando inválido")
 
+        # TODO: corrigir comportamento ao chamar o comando com a flag '--help'
+        # print("help")
+
 
 def parse_ls(tokens: List[str]) -> Dict[str, Any]:
     """Parser para o comando 'ls'. Essa função analisa a entrada do usuário
@@ -229,6 +232,44 @@ def parse_find(tokens: List[str]) -> Dict[str, Any]:
     return vars(args)
 
 
+def parse_read(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'read'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário.
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando.
+    """
+    parser = CustomArgumentParser(prog="read", description="Lê e imprime o conteúdo de um arquivo", add_help=False)
+    parser.add_argument("path", nargs="?", help="Arquivo lido e impresso.")
+    
+    args = parser.parse_args(tokens[1:])
+    return vars(args)
+
+
+def parse_write(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'write'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário.
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando.
+    """
+    parser = CustomArgumentParser(prog="write", description="Escreve/anexa conteúdo a um arquivo", add_help=False)
+    parser.add_argument("path", nargs="?", help="Caminho do arquivo que será escrito.")
+    parser.add_argument("content", nargs="?", help="Conteúdo que será escrito no arquivo.")
+    parser.add_argument("mode", nargs="?", help="Modo de escrita.")
+    
+    args = parser.parse_args(tokens[1:])
+    return vars(args)
+
+
 COMMAND_ALIAS_MAP = {
     "ls": parse_ls,
     "cd": parse_cd,
@@ -240,6 +281,8 @@ COMMAND_ALIAS_MAP = {
     "mv": parse_mv,
     "grep": parse_grep,
     "find": parse_find,
+    "read": parse_read,
+    "write": parse_write,
 }
 
 
@@ -272,5 +315,5 @@ def parse_cli_command(user_input: str) -> Dict[str, Any] | None:
             "args": args,
         }
     
-    except Exception:
-        return None
+    except Exception as e:
+        raise e

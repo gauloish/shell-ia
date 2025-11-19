@@ -24,9 +24,10 @@ from shell_ia.wrappers import (
     CreateDirectoryCommand,
     ChangeDirectoryCommand,
     GetCurrentDirectoryCommand,
+    ReadFileCommand,
+    WriteFileCommand,
     FindTextCommand,
     FindItemsCommand,
-    ReadFileCommand,
 )
 
 
@@ -45,6 +46,7 @@ COMMAND_REGISTRY = [
 
     # Comandos de "operations/
     ReadFileCommand(),
+    WriteFileCommand(),
 
     # Comandos de "search/"
     FindTextCommand(),

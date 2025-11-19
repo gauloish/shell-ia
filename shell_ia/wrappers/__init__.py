@@ -14,6 +14,7 @@ from .navigation import (
 
 from .operations import (
     ReadFileCommand,
+    WriteFileCommand,
 )
 
 from .search import (
@@ -36,6 +37,7 @@ __all__ = [
 
     # Comandos de "operations/"
     "ReadFileCommand",
+    "WriteFileCommand",
 
     # Comandos de "search/"
     "FindTextCommand",
