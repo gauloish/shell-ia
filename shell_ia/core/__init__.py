@@ -2,6 +2,7 @@ from .exceptions import (
     ShellIAError,
     ShellSecurityError,
     SystemSupportError,
+    ShellCLIError,
     PathNotFoundError,
     PathNotADirectoryError,
     PermissionDeniedError,
@@ -11,13 +12,18 @@ from .exceptions import (
 )
 
 from .command import (
-    BaseCommand
+    BaseCommand,
+)
+
+from .validation import (
+    CommandValidator,
 )
 
 __all__ = [
     "ShellIAError",
     "ShellSecurityError",
     "SystemSupportError",
+    "ShellCLIError",
     "PathNotFoundError",
     "PathNotADirectoryError",
     "PermissionDeniedError",
@@ -25,4 +31,5 @@ __all__ = [
     "ExpandPathError",
     "DirectoryExistsError",
     "BaseCommand",
+    "CommandValidator",
 ]
