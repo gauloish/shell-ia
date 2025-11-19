@@ -12,6 +12,10 @@ from .navigation import (
     GetCurrentDirectoryCommand,
 )
 
+from .operations import (
+    ReadFileCommand,
+)
+
 from .search import (
     FindTextCommand,
     FindItemsCommand,
@@ -29,6 +33,9 @@ __all__ = [
     # Comandos de "navigation/"
     "ChangeDirectoryCommand",
     "GetCurrentDirectoryCommand",
+
+    # Comandos de "operations/"
+    "ReadFileCommand",
 
     # Comandos de "search/"
     "FindTextCommand",

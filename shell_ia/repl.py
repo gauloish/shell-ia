@@ -26,11 +26,12 @@ from shell_ia.wrappers import (
     GetCurrentDirectoryCommand,
     FindTextCommand,
     FindItemsCommand,
+    ReadFileCommand,
 )
 
 
 COMMAND_REGISTRY = [
-    # Comandos do filesystem
+    # Comandos do "filesystem/"
     ListItemsCommand(),
     RemoveItemCommand(),
     CopyItemCommand(),
@@ -38,11 +39,14 @@ COMMAND_REGISTRY = [
     CreateFileCommand(),
     CreateDirectoryCommand(),
 
-    # Comandos de navigation
+    # Comandos de "navigation/"
     ChangeDirectoryCommand(),
     GetCurrentDirectoryCommand(),
 
-    # Comandos de search
+    # Comandos de "operations/
+    ReadFileCommand(),
+
+    # Comandos de "search/"
     FindTextCommand(),
     FindItemsCommand(),
 ]
