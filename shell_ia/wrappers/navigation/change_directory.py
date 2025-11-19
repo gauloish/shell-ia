@@ -4,7 +4,7 @@ from shell_ia.state import ShellState
 
 
 class ChangeDirectoryCommand(SafeCommand):
-    """Implementa o comando 'cd' para mudar o diretório de trabalho atual do shell
+    """Implementa o comando 'cd' para mudar o diretório de trabalho atual do shell.
     """
 
     name = "cd"
@@ -14,8 +14,8 @@ class ChangeDirectoryCommand(SafeCommand):
         dado no caminho 'path'.
 
         Args:
-            state (ShellState): O estado do shell
-            console (Console): O console que irá imprimir as saída do comando
-            path (str): O caminho do novo diretório de trabalho
+            state (ShellState): O estado do shell.
+            console (Console): O console que irá imprimir as saída do comando.
+            path (str): O caminho do novo diretório de trabalho.
         """
         state.set_cwd(path)

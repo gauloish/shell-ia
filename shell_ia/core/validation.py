@@ -7,7 +7,7 @@ from shell_ia.utils import style_text
 
 
 class CommandValidator:
-    """Classe que valida a entrada do usuário
+    """Classe que valida a entrada do usuário.
     """
     def __init__(self):
         self.session = PromptSession(
@@ -18,16 +18,16 @@ class CommandValidator:
         )
     
     def validate(self, console: Console, question: str, ok: str = "Sim", not_ok: str = "Não") -> bool:
-        """Valida a entrada do usuário
+        """Valida a entrada do usuário.
 
         Args:
-            console (Console): Console que irá imprimir o texto para o usuário
-            question (str): Questão de validação para o usuário
+            console (Console): Console que irá imprimir o texto para o usuário.
+            question (str): Questão de validação para o usuário.
             ok (str, optional): Resposta para confirmação da validade da entrada. Defaults to "Sim".
             not_ok (str, optional): Resposta para não confirmação da validade da entrada. Defaults to "Não".
 
         Returns:
-            bool: Se True, o usuário confirma a validade da entrada. Se False, ele não confirma
+            bool: Se True, o usuário confirma a validade da entrada. Se False, ele não confirma.
         """
         message = "{} (\"{}\" para sim, \"{}\" para não)".format(
             style_text(question, "bold white"),

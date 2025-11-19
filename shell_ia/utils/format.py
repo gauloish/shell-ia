@@ -11,14 +11,14 @@ RESPONSE_DEFAULT_MESSAGE = "A operação foi executada com sucesso"
 
 
 def style_text(text: str, tags: str) -> str:
-    """Adiciona formatação estilizada para o texto
+    """Adiciona formatação estilizada para o texto.
 
     Args:
-        text (str): Texto a ser formatado
-        tags (str): Tags de estilização
+        text (str): Texto a ser formatado.
+        tags (str): Tags de estilização.
 
     Returns:
-        str: Retorna string com o texto formatado
+        str: Retorna string com o texto formatado.
     """
     if not text:
         return ""
@@ -27,10 +27,10 @@ def style_text(text: str, tags: str) -> str:
 
 
 def style_texts(*texts: Tuple[str, str] | str) -> str:
-    """Estiliza e concatena vários textos com estilos diferentes
+    """Estiliza e concatena vários textos com estilos diferentes.
 
     Returns:
-        str: Texto resultante
+        str: Texto resultante.
     """
     result = ""
 
@@ -44,14 +44,14 @@ def style_texts(*texts: Tuple[str, str] | str) -> str:
 
 
 def style_path(path: Path | str, style: str = "bold green") -> str:
-    """Estiliza os caminhos nas mensagens de saída dos comando
+    """Estiliza os caminhos nas mensagens de saída dos comando.
 
     Args:
-        path (Path | str): Caminho que será estilizado
+        path (Path | str): Caminho que será estilizado.
         style (str, optional): Estilo do caminho. Defaults to "bold green".
 
     Returns:
-        str: O texto com o caminho estilizado
+        str: O texto com o caminho estilizado.
     """
     path = str(path)
 
@@ -59,11 +59,11 @@ def style_path(path: Path | str, style: str = "bold green") -> str:
 
 
 def print_error(console: Console, message: str):
-    """Imprime a mensagem de um erro de maneira formatada
+    """Imprime a mensagem de um erro de maneira formatada.
 
     Args:
-        console (Console): Console que irá imprimir a mensagem
-        message (str): A mensagem que será impressa
+        console (Console): Console que irá imprimir a mensagem.
+        message (str): A mensagem que será impressa.
     """
     grid = Table.grid(expand=False)
     grid.add_column()
@@ -81,10 +81,10 @@ def print_error(console: Console, message: str):
 
 
 def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, message: str | List[str] = RESPONSE_DEFAULT_MESSAGE):
-    """Imprime a mensagem formatada do resultado de um comando
+    """Imprime a mensagem formatada do resultado de um comando.
 
     Args:
-        console (Console): Console que irá imprimir a mensagem
+        console (Console): Console que irá imprimir a mensagem.
         title (str, optional): O título da mensagem. Defaults to RESPONSE_DEFAULT_TITLE.
         message (str, optional): A mensagem que será impressa. Defaults to RESPONSE_DEFAULT_MESSAGE.
     """

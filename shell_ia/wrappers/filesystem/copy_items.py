@@ -15,24 +15,24 @@ from shell_ia.core import (
 
 
 class CopyItemCommand(NotSafeCommand):
-    """Implementa o comando 'cp' para copiar um item para um destino
+    """Implementa o comando 'cp' para copiar um item para um destino.
     """
     name = "cp"
 
     def execute(self, state: ShellState, console: Console, source: str, target: str):
-        """Copia de 'source' para 'target'
+        """Copia de 'source' para 'target'.
 
         Args:
-            state (ShellState): Estado do shell
-            console (Console): Console que irá imprimir a saída do comando
-            source (str): Item a ser copiado (origem)
-            target (str): Item que receberá a cópia (destino)
+            state (ShellState): Estado do shell.
+            console (Console): Console que irá imprimir a saída do comando.
+            source (str): Item a ser copiado (origem).
+            target (str): Item que receberá a cópia (destino).
 
         Raises:
-            PermissionDeniedError: Lançada quando o caminho de 'target' está fora da $HOME
-            PathNotFoundError: Lançada quando o caminho de 'source' não existe
+            PermissionDeniedError: Lançada quando o caminho de 'target' está fora da $HOME.
+            PathNotFoundError: Lançada quando o caminho de 'source' não existe.
             PermissionDeniedError: Lançada quando o usuário não tem permissão para manipular
-            os arquivos de 'source' ou 'target'
+            os arquivos de 'source' ou 'target'.
         """
         resolved_source = state.resolve_path(source)
         resolved_target = state.resolve_path(target)

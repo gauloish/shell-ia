@@ -35,22 +35,22 @@ class FindItemsCommand(SafeCommand):
                 path: str = ".",
                 recursive: bool = True):
         """Imprime uma lista com os caminhos completos de arquivos/diretórios cujos
-        nomes/caminhos correspondem a algum padrão de texto
+        nomes/caminhos correspondem a algum padrão de texto.
 
         Args:
-            state (ShellState): Variável que gerencia o estado interno do shell
-            console (Console): Console que irá imprimir as saídas do comando
-            pattern (str): Padrão de texto que será aplicado nos nomes/caminhos dos arquivos/diretórios
+            state (ShellState): Variável que gerencia o estado interno do shell.
+            console (Console): Console que irá imprimir as saídas do comando.
+            pattern (str): Padrão de texto que será aplicado nos nomes/caminhos dos arquivos/diretórios.
             path (str, optional): Caminho do diretório onde a busca será realizada. Defaults to ".".
             recursive (bool, optional): Se True, a busca é feita recursivamente em todos os
             subdiretórios. Se False, a busca é feita apenas dentro do diretório. Defaults to True.
 
         Raises:
-            PathNotFoundError: Lançada caso o caminho dado não exista
-            PathNotADirectoryError: Lançada caso o caminho dado não seja um diretório
+            PathNotFoundError: Lançada caso o caminho dado não exista.
+            PathNotADirectoryError: Lançada caso o caminho dado não seja um diretório.
             PermissionDeniedError: Lançada caso o usuário não tenha permissão para acessar
-            os arquivos do diretório
-            ShellIAError: Lançada caso ocorra algum problema na busca
+            os arquivos do diretório.
+            ShellIAError: Lançada caso ocorra algum problema na busca.
         """
         resolved_path = state.resolve_path(path)
 
@@ -101,17 +101,17 @@ class FindItemsCommand(SafeCommand):
         console.print()
 
     def get_items(self, path: Path, pattern: str, recursive: bool) -> List[Path]:
-        """Retorna os arquivos/diretórios cujos nomes correspondem ao padrão fornecido
+        """Retorna os arquivos/diretórios cujos nomes correspondem ao padrão fornecido.
 
         Args:
-            path (Path): Caminho onde a busca será realizada
-            pattern (str): Padrão de texto do nome dos arquivos/diretórios
+            path (Path): Caminho onde a busca será realizada.
+            pattern (str): Padrão de texto do nome dos arquivos/diretórios.
             recursive (bool): Se True, a busca é recursiva no diretório. Caso contrário,
-            a busca ocorre apenas no nível do diretório
+            a busca ocorre apenas no nível do diretório.
 
         Returns:
             List[Path]: Lista com os arquivos/diretórios cujos nomes corresponderam
-            ao padrão fornecido
+            ao padrão fornecido.
         """
         items = []
 
@@ -123,13 +123,13 @@ class FindItemsCommand(SafeCommand):
         return items
     
     def style_items(self, items: Path) -> str:
-        """Estiliza o nome do arquivo/diretório para destacá-lo com uma cor diferente
+        """Estiliza o nome do arquivo/diretório para destacá-lo com uma cor diferente.
 
         Args:
-            items (Path): Caminho do arquivo/diretório
+            items (Path): Caminho do arquivo/diretório.
 
         Returns:
-            str: String contendo o caminho do arquivo/diretório e o nome estilizado
+            str: String contendo o caminho do arquivo/diretório e o nome estilizado.
         """
         name = items.name
         item_str = str(items)

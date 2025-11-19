@@ -13,22 +13,22 @@ from shell_ia.core import (
 
 
 class CreateFileCommand(NotSafeCommand):
-    """Implementa o comando 'touch' para criar arquivos
+    """Implementa o comando 'touch' para criar arquivos.
     """
     name = "touch"
 
     def execute(self, state: ShellState, console: Console, path: str):
-        """Cria um novo arquivo no caminho dado por 'path'
+        """Cria um novo arquivo no caminho dado por 'path'.
 
         Args:
-            state (ShellState): Estado do shell
-            console (Console): Console que irá imprimir a saída do comando
-            path (str): Caminho cujo novo arquivo será criado
+            state (ShellState): Estado do shell.
+            console (Console): Console que irá imprimir a saída do comando.
+            path (str): Caminho cujo novo arquivo será criado.
 
         Raises:
-            PermissionDeniedError: Lançada se o arquivo estiver fora da $HOME
+            PermissionDeniedError: Lançada se o arquivo estiver fora da $HOME.
             PermissionDeniedError: Lançada se o usuário não tiver permissão para criar o arquivo
-            para criar o arquivo no caminho especificado
+            para criar o arquivo no caminho especificado.
         """
         resolved_path = state.resolve_path(path)
         
@@ -57,22 +57,22 @@ class CreateFileCommand(NotSafeCommand):
 
 
 class CreateDirectoryCommand(NotSafeCommand):
-    """Implementa o comando 'mkdir' para criar diretórios
+    """Implementa o comando 'mkdir' para criar diretórios.
     """
     name = "mkdir"
 
     def execute(self, state: ShellState, console: Console, path: str):
-        """Cria um novo arquivo no caminho dado por 'path'
+        """Cria um novo arquivo no caminho dado por 'path'.
 
         Args:
-            state (ShellState): Estado do shell
-            console (Console): Console que irá imprimir a saída do comando
-            path (str): Caminho cujo novo arquivo será criado
+            state (ShellState): Estado do shell.
+            console (Console): Console que irá imprimir a saída do comando.
+            path (str): Caminho cujo novo arquivo será criado.
 
         Raises:
-            PermissionDeniedError: Lançada se o arquivo estiver fora da $HOME
+            PermissionDeniedError: Lançada se o arquivo estiver fora da $HOME.
             PermissionDeniedError: Lançada se o usuário não tiver permissão
-            para criar o arquivo no caminho especificado
+            para criar o arquivo no caminho especificado.
         """
         resolved_path = state.resolve_path(path)
         

@@ -23,7 +23,7 @@ from shell_ia.utils import (
 
 class ShellState:
     def __init__(self):
-        """Inicializa o caminho do diretório de trabalho atual do shell
+        """Inicializa o caminho do diretório de trabalho atual do shell.
         """
 
         self.system = platform.system()
@@ -100,25 +100,25 @@ class ShellState:
             subprocess.run(["clear"])
 
     def get_cwd(self) -> Path:
-        """Retorna o caminho do diretório atual do shell
+        """Retorna o caminho do diretório atual do shell.
 
         Returns:
-            Path: Caminho do diretório atual
+            Path: Caminho do diretório atual.
         """
         return self.cwd
 
     def set_cwd(self, path: str):
         """Atualiza o caminho do diretório de trabalho atual do shell
-        com um novo caminho e move o processo para esse novo diretório
+        com um novo caminho e move o processo para esse novo diretório.
 
         Args:
-            path (str): Novo caminho do diretório de trabalho atual
+            path (str): Novo caminho do diretório de trabalho atual.
 
         Raises:
-            PathNotFoundError: Lançada quando o caminho não for encontrado
-            PathNotDirectoryError: Lançada quando o caminho não for um diretório
-            PermissionDeniedError: Lançada quando não houver permissão para acessar o caminho
-            ShellIAError: Lançada quando ocorrer alguma falha inesperada
+            PathNotFoundError: Lançada quando o caminho não for encontrado.
+            PathNotDirectoryError: Lançada quando o caminho não for um diretório.
+            PermissionDeniedError: Lançada quando não houver permissão para acessar o caminho.
+            ShellIAError: Lançada quando ocorrer alguma falha inesperada.
         """
         target_path = self.resolve_path(path)
 
@@ -146,14 +146,14 @@ class ShellState:
 
     def get_display_cwd(self, short: bool = True) -> str:
         """Retorna uma visualização formatada do caminho
-        do diretório de trabalho atual do shell
+        do diretório de trabalho atual do shell.
 
         Args:
             short (bool, optional): Se True, a home é encurtada para "~". Defaults to True.
 
         Returns:
             str: A visualização formatada do caminho do caminho
-            do diretório de trabalho atual do shell
+            do diretório de trabalho atual do shell.
         """
         if not short:
             return str(self.cwd)
@@ -175,7 +175,7 @@ class ShellState:
 
     def reset_cwd(self):
         """Atualiza o caminho do diretório de trabalho atual do shell
-        para o diretório atual do processo
+        para o diretório atual do processo.
         """
         try:
             self.cwd = Path.cwd()
@@ -186,16 +186,16 @@ class ShellState:
 
     def resolve_path(self, path: str) -> Path:
         """Resolve um caminho com base no caminho
-        do diretório de trabalho atual do shell
+        do diretório de trabalho atual do shell.
 
         Args:
-            path (str): Caminho a ser resolvido
+            path (str): Caminho a ser resolvido.
 
         Raises:
-            ExpandPathError: Lançada quando não for possível expandir o caminho
-            SymbolicLinkLoopError: Lançada quando o caminho contém um loop de link simbólico
-            PermissionDeniedError: Lançada quando o acesso ao caminho for negado
-            ShellIAError: Lançada quando ocorrer alguma falha inesperada
+            ExpandPathError: Lançada quando não for possível expandir o caminho.
+            SymbolicLinkLoopError: Lançada quando o caminho contém um loop de link simbólico.
+            PermissionDeniedError: Lançada quando o acesso ao caminho for negado.
+            ShellIAError: Lançada quando ocorrer alguma falha inesperada.
 
         Returns:
             Path: Retorna o caminho resolvido
@@ -220,13 +220,13 @@ class ShellState:
             raise PermissionDeniedError().format(expanded_path)
     
     def check_path_scope(self, path: Path) -> bool:
-        """Verifica se o caminho está na $HOME
+        """Verifica se o caminho está na $HOME.
 
         Args:
-            path (Path): Caminho
+            path (Path): Caminho.
 
         Returns:
-            bool: True se o caminho está na $HOME. False, caso contrário
+            bool: True se o caminho está na $HOME. False, caso contrário.
         """
         try:
             path.relative_to(self.home)

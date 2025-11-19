@@ -44,17 +44,17 @@ class ListItemsCommand(SafeCommand):
                 path: str = '.',
                 detailed: bool = False,
                 show_hidden: bool = False):
-        """Lista todos os itens no diretório dado por 'path'
+        """Lista todos os itens no diretório dado por 'path'.
 
         Args:
-            state (ShellState): Estado do shell
-            console (Console): Console que irá imprimir a saída
+            state (ShellState): Estado do shell.
+            console (Console): Console que irá imprimir a saída.
             path (str, optional): Caminho do diretório. Defaults to '.'.
             detailed (bool, optional): Se True, então as informações dos itens serão detalhadas. Defaults to False.
             show_hidden (bool, optional): Se True, então os itens ocultos também serão listados. Defaults to False.
 
         Raises:
-            PathNotFoundError: Lançada caso o caminho do diretório não seja encontrado
+            PathNotFoundError: Lançada caso o caminho do diretório não seja encontrado.
         """
 
         resolved_path = state.resolve_path(path)
@@ -73,14 +73,14 @@ class ListItemsCommand(SafeCommand):
         console.print()
     
     def get_pretty_item(self, item: Dict[str, Any], detailed: bool) -> Dict[str, Any]:
-        """Formata um item específico com uma visualização user-friendly
+        """Formata um item específico com uma visualização user-friendly.
 
         Args:
-            item (Dict[str, Any]): Item que será formatado
-            detailed (bool): Indica se o item deve conter informações detalhadas
+            item (Dict[str, Any]): Item que será formatado.
+            detailed (bool): Indica se o item deve conter informações detalhadas.
 
         Returns:
-            Dict[str, Any]: Item formatado
+            Dict[str, Any]: Item formatado.
         """
         pretty_item = {}
 
@@ -117,14 +117,14 @@ class ListItemsCommand(SafeCommand):
 
     def get_pretty_items(self, items: List[Dict], detailed: bool) -> List[Dict]:
         """Gera a lista de itens com as informações formatadas e com
-        uma visualização user-friendly
+        uma visualização user-friendly.
 
         Args:
-            items (List[Dict]): Os itens que serão formatados
-            detailed (bool): Indica se a lista deve ser detalhada
+            items (List[Dict]): Os itens que serão formatados.
+            detailed (bool): Indica se a lista deve ser detalhada.
 
         Returns:
-            List[Dict]: A lista de itens formatada
+            List[Dict]: A lista de itens formatada.
         """
         pretty_items = []
 
@@ -134,12 +134,12 @@ class ListItemsCommand(SafeCommand):
         return pretty_items
 
     def print_simple_list(self, path: Path, console: Console, items: List[Dict]):
-        """Imprime uma lista simples dos itens de um diretório específico
+        """Imprime uma lista simples dos itens de um diretório específico.
 
         Args:
-            path (Path): Caminho do diretório
-            console (Console): Console
-            items (List[Dict]): Os itens a serem impressos
+            path (Path): Caminho do diretório.
+            console (Console): Console.
+            items (List[Dict]): Os itens a serem impressos.
         """
         items = self.get_pretty_items(items, detailed=False)
         output = Table.grid(expand=False)
@@ -159,12 +159,12 @@ class ListItemsCommand(SafeCommand):
         console.print(panel)
 
     def print_detailed_list(self, path: Path, console: Console, items: List[Dict]):
-        """Imprime um lista detalhada dos itens de um diretório específico
+        """Imprime um lista detalhada dos itens de um diretório específico.
 
         Args:
-            path (Path): Caminho do diretório
-            console (Console): Console
-            items (List[Dict]): Os itens a serem impressos
+            path (Path): Caminho do diretório.
+            console (Console): Console.
+            items (List[Dict]): Os itens a serem impressos.
         """
         table = Table(
             title=style_texts(("Detalhes de ", "white"), style_path(path)),
@@ -185,12 +185,12 @@ class ListItemsCommand(SafeCommand):
         console.print(table)
 
     def set_size_cache(self, path: Path, cache: Dict[Path, Any] | DictProxy[Path, Any], value: Any):
-        """Atualiza o cache do caminho
+        """Atualiza o cache do caminho.
 
         Args:
-            path (Path): Caminho cujo cache será atualizado
-            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache
-            value (Any): Novo valor associado ao caminho
+            path (Path): Caminho cujo cache será atualizado.
+            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache.
+            value (Any): Novo valor associado ao caminho.
         """
         try:
             current_mtime = path.stat().st_mtime
@@ -204,14 +204,14 @@ class ListItemsCommand(SafeCommand):
         }
 
     def check_size_cache(self, path: Path, cache: Dict[Path, Any] | DictProxy[Path, Any]) -> bool:
-        """Verifica se a cache existe, é válida e se não expirou
+        """Verifica se a cache existe, é válida e se não expirou.
 
         Args:
-            path (Path): Caminho cuja cache será verificada
-            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache
+            path (Path): Caminho cuja cache será verificada.
+            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache.
 
         Returns:
-            bool: True, se a cache está ok. False, caso contrário
+            bool: True, se a cache está ok. False, caso contrário.
         """
         if path not in cache:
             return False
@@ -235,10 +235,10 @@ class ListItemsCommand(SafeCommand):
         return True
 
     def clear_size_cache(self, cache: Dict[Path, Any] | DictProxy[Path, Any]):
-        """Limpa os valores de cache inválidos e expirados
+        """Limpa os valores de cache inválidos e expirados.
 
         Args:
-            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache que será limpa
+            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache que será limpa.
         """
         missing_cache = []
 
@@ -250,14 +250,14 @@ class ListItemsCommand(SafeCommand):
             cache.pop(path, None)
 
     def get_directory_size(self, path: Path, cache: Dict[Path, Any] | DictProxy[Path, Any]) -> Tuple[int, bool]:
-        """Calcula o tamanho, em bytes, do diretório
+        """Calcula o tamanho, em bytes, do diretório.
 
         Args:
-            path (Path): Caminho do diretório
-            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache para otimização
+            path (Path): Caminho do diretório.
+            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache para otimização.
 
         Returns:
-            Tuple[int, bool]: O tamanho do diretório e se o cálculo é exato
+            Tuple[int, bool]: O tamanho do diretório e se o cálculo é exato.
         """
         if self.check_size_cache(path, cache):
             return cache[path]["value"]
@@ -304,13 +304,13 @@ class ListItemsCommand(SafeCommand):
         return size, is_correct
 
     def get_subdirectories_size(self, path: Path) -> Dict[Path, List]:
-        """Calcula o tamanho dos subdiretórios de um dado diretório
+        """Calcula o tamanho dos subdiretórios de um dado diretório.
 
         Args:
-            path (Path): Diretório pai
+            path (Path): Diretório pai.
 
         Returns:
-            Dict[Path, List]: Lista com os tamanhos dos subdiretórios
+            Dict[Path, List]: Lista com os tamanhos dos subdiretórios.
         """
         if self.check_size_cache(path, subdirectories_size_cache):
             return subdirectories_size_cache[path]["value"]
@@ -372,14 +372,14 @@ class ListItemsCommand(SafeCommand):
         return items
 
     def get_item_info(self, path: Path, detailed: bool) -> Dict[str, Any]:
-        """Obtém as estatísticas do diretório/arquivo
+        """Obtém as estatísticas do diretório/arquivo.
 
         Args:
-            path (Path): Caminho do diretório/arquivo
-            detailed (bool): Se True, as estatísticas serão detalhadas
+            path (Path): Caminho do diretório/arquivo.
+            detailed (bool): Se True, as estatísticas serão detalhadas.
 
         Returns:
-            Dict[str, Any]: Estatísticas do diretório/arquivo
+            Dict[str, Any]: Estatísticas do diretório/arquivo.
         """
         info = path.stat()
 
@@ -402,15 +402,15 @@ class ListItemsCommand(SafeCommand):
         }
 
     def list_items(self, path: Path, detailed: bool, show_hidden: bool) -> List[Dict[str, Any]]:
-        """Gera uma lista com as informações dos items em um caminho específico
+        """Gera uma lista com as informações dos items em um caminho específico.
 
         Args:
-            path (pathlib.Path): Caminho dado
-            detailed (bool): Se True, as informações serão detalhadas
-            show_hidden (bool): Se True, mostra arquivos e pastas ocultas
+            path (pathlib.Path): Caminho dado.
+            detailed (bool): Se True, as informações serão detalhadas.
+            show_hidden (bool): Se True, mostra arquivos e pastas ocultas.
 
         Returns:
-            List[Dict[str, Any]]: Lista com os items do caminho do diretório
+            List[Dict[str, Any]]: Lista com os items do caminho do diretório.
         """
         self.clear_size_cache(directory_size_cache)
         self.clear_size_cache(subdirectories_size_cache)

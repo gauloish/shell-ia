@@ -16,24 +16,24 @@ from shell_ia.core import (
 
 
 class MoveItemCommand(NotSafeCommand):
-    """Implementa o comando 'mv' que move/renomeia um diretório
+    """Implementa o comando 'mv' que move/renomeia um diretório.
     """
     name = "mv"
 
     def execute(self, state: ShellState, console: Console, source: str, target: str):
-        """Move/renomeia um diretório/arquivo a outro
+        """Move/renomeia um diretório/arquivo a outro.
 
         Args:
-            state (ShellState): Estado do shell
-            console (Console): Console que irá imprimir as saídas do comando
-            source (str): Caminho de origem
-            target (str): Caminho de destino
+            state (ShellState): Estado do shell.
+            console (Console): Console que irá imprimir as saídas do comando.
+            source (str): Caminho de origem.
+            target (str): Caminho de destino.
 
         Raises:
-            PermissionDeniedError: Lançada se o destino estiver fora da $HOME
-            PathNotFoundError: Lançada se a origem não existir
+            PermissionDeniedError: Lançada se o destino estiver fora da $HOME.
+            PathNotFoundError: Lançada se a origem não existir.
             PermissionDeniedError: Lançada se o usuário não tiver permissão para
-            manipular os itens de origem e destino
+            manipular os itens de origem e destino.
         """
         resolved_source = state.resolve_path(source)
         resolved_target = state.resolve_path(target)

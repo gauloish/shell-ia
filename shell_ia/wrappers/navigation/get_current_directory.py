@@ -8,7 +8,7 @@ from shell_ia.utils import (
 
 
 class GetCurrentDirectoryCommand(SafeCommand):
-    """Simula o comando "pwd" do padrão POSIX
+    """Simula o comando "pwd" do padrão POSIX.
     """
     name = "pwd"
 
@@ -16,8 +16,8 @@ class GetCurrentDirectoryCommand(SafeCommand):
         """Imprime o diretório de trabalho atual do shell.
 
         Args:
-            state (ShellState): Variável que gerencia o estado do shell
-            console (Console): Console usado para imprimir as saídas do comando
+            state (ShellState): Variável que gerencia o estado do shell.
+            console (Console): Console usado para imprimir as saídas do comando.
         """
         cwd = state.get_display_cwd(short=False)
 
