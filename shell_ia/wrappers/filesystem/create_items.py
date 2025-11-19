@@ -56,7 +56,7 @@ class CreateFileCommand(NotSafeCommand):
             raise PermissionDeniedError("Permissão negada ao criar o arquivo {}").format(style_path(resolved_path))
 
 
-class CreateDirectoryCommand(BaseCommand):
+class CreateDirectoryCommand(NotSafeCommand):
     """Implementa o comando 'mkdir' para criar diretórios
     """
     name = "mkdir"
