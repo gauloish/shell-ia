@@ -1,6 +1,8 @@
 import inspect
 from docstring_parser import parse
 
+from .validation import CommandValidator
+
 
 class BaseCommand:
     """Classe base para todos os comandos do Shell-IA.
@@ -101,3 +103,8 @@ class NotSafeCommand(BaseCommand):
             bool: Retorna False, pois a classe é para comandos não seguros.
         """
         return False
+
+    def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
+        """Esse método deve ser implementado por cada comando filho.
+        """
+        raise NotImplementedError
