@@ -18,6 +18,10 @@ from .command import (
     NotSafeCommand,
 )
 
+from .parser import (
+    ArgumentParser,
+)
+
 from .validation import (
     CommandValidator,
 )
@@ -37,5 +41,6 @@ __all__ = [
     "BaseCommand",
     "SafeCommand",
     "NotSafeCommand",
+    "ArgumentParser",
     "CommandValidator",
 ]
