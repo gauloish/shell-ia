@@ -2,28 +2,50 @@ import shlex
 import argparse
 from typing import Dict, Any, List
 
-
-class ShellCLIError(Exception):
-    """
-    Exceção customizada para erros de sintaxe CLI (modo de teste).
-    É lançada quando argparse falha ou o usuário pede --help.
-    """
-    pass
+from shell_ia.core import ShellCLIError
 
 
 class CustomArgumentParser(argparse.ArgumentParser):
-    """ArgumentParser que levanta uma exceção em vez de chamar sys.exit()."""
-    def error(self, message):
-        raise ShellCLIError(f"Erro de sintaxe: {message}")
+    def error(self, message: str | None = None):
+        """Lança um erro de CLI
+
+        Args:
+            message (str | None, optional): Mensagem do erro. Defaults to None.
+
+        Raises:
+            ShellCLIError: Erro lançado com a mensagem passada
+            ShellCLIError: Erro lançado com a mensagem padrão
+        """
+        if message is None:
+            raise ShellCLIError()
+
+        raise ShellCLIError(message)
     
-    def exit(self, status=0, message=None):
+    def exit(self, status: int = 0, message: str | None = None):
+        """Lança um erro de CLI caso haja alguma falha no parser do comando
+
+        Args:
+            status (int, optional): Status do parser do comando. Defaults to 0.
+            message (str | None, optional): Mensagem de erro. Defaults to None.
+
+        Raises:
+            ShellCLIError: Erro lançado com a mensagem passada
+        """
         if status != 0:
-            raise ShellCLIError(f"Erro de execução: {message or "Comando inválido"}")
-        # Se for status 0 (sucesso ou help), tratamos como um erro de sintaxe para o executor.
-        raise ShellCLIError(message or "Ajuda solicitada. Nenhuma ação executada.")
+            raise ShellCLIError(message or "Comando inválido")
 
 
 def parse_ls(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'ls'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="ls", description="Lista itens do diretório.", add_help=True)
     parser.add_argument("-a", action="store_true", dest="show_hidden", help="Mostrar arquivos ocultos.")
     parser.add_argument("-l", action="store_true", dest="detailed", help="Formato de lista detalhada (longo).")
@@ -39,6 +61,16 @@ def parse_ls(tokens: List[str]) -> Dict[str, Any]:
 
 
 def parse_cp(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'cp'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="cp", description="Copia um item.", add_help=False)
     parser.add_argument("source", help="Caminho de origem.")
     parser.add_argument("target", help="Caminho de destino.")
@@ -48,6 +80,16 @@ def parse_cp(tokens: List[str]) -> Dict[str, Any]:
 
 
 def parse_mv(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'mv'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="mv", description="Move um item.", add_help=False)
     parser.add_argument("source", help="Caminho de origem.")
     parser.add_argument("target", help="Caminho de destino.")
@@ -57,8 +99,17 @@ def parse_mv(tokens: List[str]) -> Dict[str, Any]:
 
 
 def parse_rm(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'rm'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="rm", description="Remove um item.", add_help=False)
-    # parser.add_argument("-r", action="store_true", dest="recursive", help="Remoção recursiva (para diretórios não vazios).")
     parser.add_argument("path", help="Caminho do item a ser removido.")
     
     args = parser.parse_args(tokens[1:])
@@ -66,6 +117,16 @@ def parse_rm(tokens: List[str]) -> Dict[str, Any]:
 
 
 def parse_touch(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'touch'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="touch", description="Cria ou atualiza um arquivo.", add_help=False)
     parser.add_argument("path", help="Caminho do arquivo.")
     
@@ -74,6 +135,16 @@ def parse_touch(tokens: List[str]) -> Dict[str, Any]:
 
 
 def parse_mkdir(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'mkdir'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="mkdir", description="Cria um diretório.", add_help=False)
     parser.add_argument("path", help="Caminho do diretório.")
     
@@ -82,12 +153,32 @@ def parse_mkdir(tokens: List[str]) -> Dict[str, Any]:
 
 
 def parse_pwd(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'pwd'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="pwd", description="Imprime o diretório de trabalho atual.", add_help=False)
     args = parser.parse_args(tokens[1:])
     return vars(args)
 
 
 def parse_cd(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'cd'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="cd", description="Navegação para outro diretório.", add_help=False)
     parser.add_argument("path", nargs="?", default="~", help="Diretório para mudar.")
     
@@ -96,6 +187,16 @@ def parse_cd(tokens: List[str]) -> Dict[str, Any]:
 
 
 def parse_grep(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'grep'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="grep", description="Busca padrão de texto em arquivos do diretório.", add_help=False)
     parser.add_argument("pattern", nargs="?", help="Padrão buscado.")
     parser.add_argument("path", nargs="?", default=".", help="Diretório onde ocorrerá a busca.")
@@ -106,6 +207,16 @@ def parse_grep(tokens: List[str]) -> Dict[str, Any]:
 
 
 def parse_find(tokens: List[str]) -> Dict[str, Any]:
+    """Parser para o comando 'find'. Essa função analisa a entrada do usuário
+    e faz a validação dela de acordo com a sintaxe e os parâmetros do comando,
+    retornando os argumentos para a execução do comando.
+
+    Args:
+        tokens (List[str]): Tokens da entrada do usuário
+
+    Returns:
+        Dict[str, Any]: Argumentos para a execução do comando
+    """
     parser = CustomArgumentParser(prog="find", description="Busca por arquivos/diretórios cujo nome correspondam a algum padrão.", add_help=False)
     parser.add_argument("pattern", nargs="?", help="Padrão buscado.")
     parser.add_argument("path", nargs="?", default=".", help="Diretório onde ocorrerá a busca.")
@@ -130,6 +241,15 @@ COMMAND_ALIAS_MAP = {
 
 
 def parse_cli_command(user_input: str) -> Dict[str, Any] | None:
+    """Fazer o parser do comando
+
+    Args:
+        user_input (str): Entrada do usuário
+
+    Returns:
+        Dict[str, Any] | None: Dicionário com o comando e os argumentos
+        do comando
+    """
     try:
         tokens = shlex.split(user_input)
     except ValueError:
