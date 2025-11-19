@@ -6,6 +6,9 @@ from shell_ia.core import ShellCLIError
 
 
 class CustomArgumentParser(argparse.ArgumentParser):
+    """Classe customizada para os parsers dos comandos do shell
+    """
+
     def error(self, message: str | None = None):
         """Lança um erro de CLI
 
