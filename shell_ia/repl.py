@@ -6,7 +6,10 @@ from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.styles import Style
 
 from shell_ia.state import ShellState
-from shell_ia.core import ShellIAError
+from shell_ia.core import (
+    ShellIAError,
+    CommandValidator,
+)
 from shell_ia.utils import (
     style_text,
     print_error,
@@ -70,6 +73,9 @@ def start_loop(state: ShellState):
         style=custom_style,
         auto_suggest=AutoSuggestFromHistory()
     )
+
+    # TODO: usar o validador no executor antes de prosseguir para os comandos
+    validator = CommandValidator() # noqa: F841, E261
 
     while True:
         try:
