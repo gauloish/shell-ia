@@ -6,6 +6,7 @@ from typing import List
 from rich.console import Console
 
 from shell_ia.core import SafeCommand
+from shell_ia.core import ArgumentParser
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -27,12 +28,21 @@ class FindTextCommand(SafeCommand):
     """
     name = "grep"
 
+    def __init__(self):
+        """Criar o parser para o comando 'grep'.
+        """
+        self.parser = ArgumentParser(prog=self.name)
+
+        self.parser.add_argument("pattern", type=str)
+        self.parser.add_argument("path", default=".", type=str)
+        self.parser.add_argument("-r", action="store_true", dest="recursive")
+
     def execute(self,
                 state: ShellState,
                 console: Console,
                 pattern: str,
                 path: str = ".",
-                recursive: bool = True):
+                recursive: bool = False):
         """Busca por um padrão de texto nos arquivos dentro de um caminho específico.
         Se o caminho for um arquivo, então a busca é feita no arquivo. Se for um diretório,
         então a busca é feita nos arquivos do diretório.
@@ -43,7 +53,7 @@ class FindTextCommand(SafeCommand):
             pattern (str): Padrão de texto.
             path (str, optional): Caminho que será analisado. Defaults to ".".
             recursive (bool, optional): Se True, a busca é recursiva. Se False, a busca
-            ocorre apenas nos arquivos do caminho. Defaults to True.
+            ocorre apenas nos arquivos do caminho. Defaults to False.
 
         Raises:
             PathNotFoundError: Lançada caso o caminho não exista.

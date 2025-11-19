@@ -5,6 +5,7 @@ from typing import List
 from rich.console import Console
 
 from shell_ia.core import SafeCommand
+from shell_ia.core import ArgumentParser
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -28,12 +29,21 @@ class FindItemsCommand(SafeCommand):
     """
     name = "find"
 
+    def __init__(self):
+        """Criar o parser para o comando 'find'.
+        """
+        self.parser = ArgumentParser(prog=self.name)
+
+        self.parser.add_argument("pattern", type=str)
+        self.parser.add_argument("path", default=".", type=str)
+        self.parser.add_argument("-r", action="store_true", dest="recursive")
+
     def execute(self,
                 state: ShellState,
                 console: Console,
                 pattern: str,
                 path: str = ".",
-                recursive: bool = True):
+                recursive: bool = False):
         """Imprime uma lista com os caminhos completos de arquivos/diretórios cujos
         nomes/caminhos correspondem a algum padrão de texto.
 
@@ -43,7 +53,7 @@ class FindItemsCommand(SafeCommand):
             pattern (str): Padrão de texto que será aplicado nos nomes/caminhos dos arquivos/diretórios.
             path (str, optional): Caminho do diretório onde a busca será realizada. Defaults to ".".
             recursive (bool, optional): Se True, a busca é feita recursivamente em todos os
-            subdiretórios. Se False, a busca é feita apenas dentro do diretório. Defaults to True.
+            subdiretórios. Se False, a busca é feita apenas dentro do diretório. Defaults to False.
 
         Raises:
             PathNotFoundError: Lançada caso o caminho dado não exista.

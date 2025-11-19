@@ -14,6 +14,7 @@ from rich.table import Table
 from rich.panel import Panel
 
 from shell_ia.core import SafeCommand
+from shell_ia.core import ArgumentParser
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_text,
@@ -38,10 +39,19 @@ class ListItemsCommand(SafeCommand):
     """
     name = "ls"
 
+    def __init__(self):
+        """Cria o parser para o comando 'ls'.
+        """
+        self.parser = ArgumentParser(prog=self.name)
+
+        self.parser.add_argument("path", default=".", type=str)
+        self.parser.add_argument("-a", action="store_true", dest="show_hidden")
+        self.parser.add_argument("-l", action="store_true", dest="detailed")
+
     def execute(self,
                 state: ShellState,
                 console: Console,
-                path: str = '.',
+                path: str = ".",
                 detailed: bool = False,
                 show_hidden: bool = False):
         """Lista todos os itens no diretório dado por 'path'.
@@ -86,11 +96,11 @@ class ListItemsCommand(SafeCommand):
 
         # Formatar o nome do item
         if item["is_dir"]:
-            pretty_item["name"] = f":file_folder: {style_texts((item["name"], "bold blue"), ("/", "white"))}"
+            pretty_item["name"] = ":file_folder: {}".format(style_texts((item["name"], "bold blue"), ("/", "white")))
         elif item["is_symlink"]:
-            pretty_item["name"] = f":link: {style_text(item["name"], "cyan")}"
+            pretty_item["name"] = ":link: {}".format(style_text(item["name"], "cyan"))
         else:
-            pretty_item["name"] = f":page_facing_up: {style_text(item["name"], "white")}"
+            pretty_item["name"] = ":page_facing_up: {}".format(style_text(item["name"], "white"))
         
         if detailed:
             # Formatar o tamanho do item

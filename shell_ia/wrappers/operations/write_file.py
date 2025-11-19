@@ -2,6 +2,7 @@ from rich.console import Console
 
 from shell_ia.state import ShellState
 from shell_ia.core import NotSafeCommand
+from shell_ia.core import ArgumentParser
 from shell_ia.core import (
     PathNotAFileError,
     PermissionDeniedError,
@@ -17,6 +18,15 @@ class WriteFileCommand(NotSafeCommand):
     """Implementa o comando de escrita em arquivos (como o 'echo' e o operador de redirecionamento '>').
     """
     name = "write"
+
+    def __init__(self):
+        """Cria o parser para o comando 'write'.
+        """
+        parser = ArgumentParser(prog=self.name)
+
+        parser.add_argument("path", type=str)
+        parser.add_argument("content", type=str)
+        parser.add_argument("mode", default="w", choices=["w", "a"], type=str)
 
     def execute(self,
                 state: ShellState,

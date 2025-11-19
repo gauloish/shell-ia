@@ -4,6 +4,7 @@ import shutil
 from rich.console import Console
 
 from shell_ia.core import NotSafeCommand
+from shell_ia.core import ArgumentParser
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -19,6 +20,13 @@ class RemoveItemCommand(NotSafeCommand):
     """Implementa o comando 'rm' para remover arquivos e diretórios.
     """
     name = "rm"
+
+    def __init__(self):
+        """Cria o parser para o comando 'rm'.
+        """
+        self.parser = ArgumentParser(prog=self.name)
+
+        self.parser.add_argument("path", type=str)
 
     def execute(self, state: ShellState, console: Console, path: str):
         """Remove o item no caminho de 'path'.

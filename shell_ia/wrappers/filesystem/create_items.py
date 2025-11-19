@@ -1,6 +1,7 @@
 from rich.console import Console
 
 from shell_ia.core import NotSafeCommand
+from shell_ia.core import ArgumentParser
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -16,6 +17,13 @@ class CreateFileCommand(NotSafeCommand):
     """Implementa o comando 'touch' para criar arquivos.
     """
     name = "touch"
+
+    def __init__(self):
+        """Cria o parser para o comando 'touch'.
+        """
+        self.parser = ArgumentParser(prog=self.name)
+
+        self.parser.add_argument("path", type=str)
 
     def execute(self, state: ShellState, console: Console, path: str):
         """Cria um novo arquivo no caminho dado por 'path'.
@@ -60,6 +68,13 @@ class CreateDirectoryCommand(NotSafeCommand):
     """Implementa o comando 'mkdir' para criar diretórios.
     """
     name = "mkdir"
+
+    def __init__(self):
+        """Cria o parser para o comando 'mkdir'.
+        """
+        self.parser = ArgumentParser(prog=self.name)
+
+        self.parser.add_argument("path", type=str)
 
     def execute(self, state: ShellState, console: Console, path: str):
         """Cria um novo arquivo no caminho dado por 'path'.

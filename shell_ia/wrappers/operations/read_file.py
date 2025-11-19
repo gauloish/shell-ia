@@ -5,6 +5,7 @@ from rich.panel import Panel
 
 from shell_ia.state import ShellState
 from shell_ia.core import SafeCommand
+from shell_ia.core import ArgumentParser
 from shell_ia.core import (
     ShellIAError,
     PathNotFoundError,
@@ -21,6 +22,13 @@ class ReadFileCommand(SafeCommand):
     """Implementa o comando 'cat', que lê o conteúdo de um arquivo e imprime ele.
     """
     name = "read"
+
+    def __init__(self):
+        """Cria o parser para o comando 'read'.
+        """
+        self.parser = ArgumentParser(prog=self.name)
+
+        self.parser.add_argument("path", type=str)
 
     def execute(self, state: ShellState, console: Console, path: str):
         """Lê o conteúdo de um arquivo e imprime ele.
