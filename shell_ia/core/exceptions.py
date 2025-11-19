@@ -1,6 +1,7 @@
 DEFAULT_MESSAGE = "Uma falha inesperada ocorreu no Shell-IA"
 SHELL_SECURITY_DEFAULT_MESSAGE = "Uma falha de segurança ocorreu no Shell-IA"
 SYSTEM_SUPPORT_DEFAULT_MESSAGE = "O Shell-IA não foi projetado para executar na plataforma {}"
+SHELL_CLI_DEFAULT_MESSAGE = "Erro de sintaxe do comando no Shell-IA"
 PATH_NOT_FOUND_DEFAULT_MESSAGE = "O caminho {} não foi encontrado"
 PERMISSION_DENIED_DEFAULT_MESSAGE = "Permissão negada ao acessar o caminho {}"
 PATH_NOT_A_DIRECTORY_DEFAULT_MESSAGE = "O caminho {} não é um diretório"
@@ -30,7 +31,12 @@ class SystemSupportError(ShellIAError):
         super().__init__(message)
 
 
-# Exceções do Filesystem
+class ShellCLIError(ShellIAError):
+    def __init__(self, message: str = SHELL_CLI_DEFAULT_MESSAGE):
+        super().__init__(message)
+
+
+# Exceções dos Comandos
 class PathNotFoundError(ShellIAError):
     def __init__(self, message: str = PATH_NOT_FOUND_DEFAULT_MESSAGE):
         super().__init__(message)
