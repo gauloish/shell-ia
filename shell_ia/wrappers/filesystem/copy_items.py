@@ -2,7 +2,7 @@ import shutil
 from rich.console import Console
 
 from shell_ia.core import NotSafeCommand
-from shell_ia.core import ArgumentParser
+from shell_ia.core import CommandParser
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -23,7 +23,7 @@ class CopyItemCommand(NotSafeCommand):
     def __init__(self):
         """Cria o parser para o comando 'cp'.
         """
-        self.parser = ArgumentParser(prog=self.name)
+        self.parser = CommandParser(prog=self.name)
 
         self.parser.add_argument("source", type=str)
         self.parser.add_argument("target", type=str)

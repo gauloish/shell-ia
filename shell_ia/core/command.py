@@ -3,7 +3,7 @@ from docstring_parser import parse
 from typing import Dict, Any
 
 from .validation import CommandValidator
-from .parser import ArgumentParser
+from .parser import CommandParser
 from .exceptions import ShellCLIError
 
 
@@ -17,7 +17,7 @@ class BaseCommand:
         """Este método deve ser sobrescrito por cada comando filho
         para criar seus próprios parsers.
         """
-        self.parser = ArgumentParser()
+        self.parser = CommandParser()
 
     def execute(self, *args, **kwargs):
         """Este método  deve ser sobrescrito por cada comando filho.

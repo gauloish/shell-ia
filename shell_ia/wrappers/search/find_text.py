@@ -6,7 +6,7 @@ from typing import List
 from rich.console import Console
 
 from shell_ia.core import SafeCommand
-from shell_ia.core import ArgumentParser
+from shell_ia.core import CommandParser
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -31,7 +31,7 @@ class FindTextCommand(SafeCommand):
     def __init__(self):
         """Criar o parser para o comando 'grep'.
         """
-        self.parser = ArgumentParser(prog=self.name)
+        self.parser = CommandParser(prog=self.name)
 
         self.parser.add_argument("pattern", type=str)
         self.parser.add_argument("path", default=".", type=str)

@@ -5,7 +5,7 @@ from rich.panel import Panel
 
 from shell_ia.state import ShellState
 from shell_ia.core import SafeCommand
-from shell_ia.core import ArgumentParser
+from shell_ia.core import CommandParser
 from shell_ia.core import (
     ShellIAError,
     PathNotFoundError,
@@ -26,7 +26,7 @@ class ReadFileCommand(SafeCommand):
     def __init__(self):
         """Cria o parser para o comando 'read'.
         """
-        self.parser = ArgumentParser(prog=self.name)
+        self.parser = CommandParser(prog=self.name)
 
         self.parser.add_argument("path", type=str)
 

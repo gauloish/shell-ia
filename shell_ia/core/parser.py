@@ -3,7 +3,7 @@ import argparse
 from typing import List, Union
 
 
-class ArgumentParser(argparse.ArgumentParser):
+class CommandParser(argparse.ArgumentParser):
     """Classe especializada para 'argparse.ArgumentParser'.
     """
 

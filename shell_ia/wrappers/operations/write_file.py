@@ -2,7 +2,7 @@ from rich.console import Console
 
 from shell_ia.state import ShellState
 from shell_ia.core import NotSafeCommand
-from shell_ia.core import ArgumentParser
+from shell_ia.core import CommandParser
 from shell_ia.core import (
     PathNotAFileError,
     PermissionDeniedError,
@@ -22,7 +22,7 @@ class WriteFileCommand(NotSafeCommand):
     def __init__(self):
         """Cria o parser para o comando 'write'.
         """
-        parser = ArgumentParser(prog=self.name)
+        parser = CommandParser(prog=self.name)
 
         parser.add_argument("path", type=str)
         parser.add_argument("content", type=str)

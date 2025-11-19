@@ -1,6 +1,6 @@
 from rich.console import Console
 from shell_ia.core import SafeCommand
-from shell_ia.core import ArgumentParser
+from shell_ia.core import CommandParser
 from shell_ia.state import ShellState
 
 
@@ -13,7 +13,7 @@ class ChangeDirectoryCommand(SafeCommand):
     def __init__(self):
         """Cria o parser para o comando 'cd'.
         """
-        self.parser = ArgumentParser(prog=self.name)
+        self.parser = CommandParser(prog=self.name)
 
         self.parser.add_argument("path", default="~", type=str)
 
