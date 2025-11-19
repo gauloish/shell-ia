@@ -3,7 +3,7 @@ import shutil
 
 from rich.console import Console
 
-from shell_ia.core import BaseCommand
+from shell_ia.core import NotSafeCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -15,7 +15,7 @@ from shell_ia.core import (
 )
 
 
-class RemoveItemCommand(BaseCommand):
+class RemoveItemCommand(NotSafeCommand):
     """Implementa o comando 'rm' para remover arquivos e diretórios
     """
     name = "rm"

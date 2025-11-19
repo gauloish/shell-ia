@@ -2,7 +2,7 @@ import shutil
 
 from rich.console import Console
 
-from shell_ia.core import BaseCommand
+from shell_ia.core import NotSafeCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -15,7 +15,7 @@ from shell_ia.core import (
 )
 
 
-class MoveItemCommand(BaseCommand):
+class MoveItemCommand(NotSafeCommand):
     """Implementa o comando 'mv' que move/renomeia um diretório
     """
     name = "mv"

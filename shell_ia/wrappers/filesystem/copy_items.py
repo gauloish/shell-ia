@@ -1,7 +1,7 @@
 import shutil
 from rich.console import Console
 
-from shell_ia.core import BaseCommand
+from shell_ia.core import NotSafeCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -14,7 +14,7 @@ from shell_ia.core import (
 )
 
 
-class CopyItemCommand(BaseCommand):
+class CopyItemCommand(NotSafeCommand):
     """Implementa o comando 'cp' para copiar um item para um destino
     """
     name = "cp"
