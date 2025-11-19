@@ -5,6 +5,7 @@ SHELL_CLI_DEFAULT_MESSAGE = "Erro de sintaxe do comando no Shell-IA"
 PATH_NOT_FOUND_DEFAULT_MESSAGE = "O caminho {} não foi encontrado"
 PERMISSION_DENIED_DEFAULT_MESSAGE = "Permissão negada ao acessar o caminho {}"
 PATH_NOT_A_DIRECTORY_DEFAULT_MESSAGE = "O caminho {} não é um diretório"
+PATH_NOT_A_FILE_DEFAULT_MESSAGE = "O caminho {} não é um arquivo"
 SYMBOLIC_LINK_LOOP_DEFAULT_MESSAGE = "Loop de link simbólico detectado no caminho {}"
 EXPAND_PATH_DEFAULT_MESSAGE = "Não foi possível expandir o caminho {}"
 DIRECTORY_EXISTS_DEFAULT_MESSAGE = "O diretório {} já existe"
@@ -49,6 +50,11 @@ class PermissionDeniedError(ShellIAError):
 
 class PathNotADirectoryError(ShellIAError):
     def __init__(self, message: str = PATH_NOT_A_DIRECTORY_DEFAULT_MESSAGE):
+        super().__init__(message)
+
+
+class PathNotAFileError(ShellIAError):
+    def __init__(self, message: str = PATH_NOT_A_FILE_DEFAULT_MESSAGE):
         super().__init__(message)
 
 
