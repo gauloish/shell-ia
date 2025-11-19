@@ -1,6 +1,6 @@
 import shlex
 import argparse
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Union
 
 from shell_ia.core import ShellCLIError
 
@@ -9,11 +9,11 @@ class CustomArgumentParser(argparse.ArgumentParser):
     """Classe customizada para os parsers dos comandos do shell.
     """
 
-    def error(self, message: str | None = None):
+    def error(self, message: Union[str, None] = None):
         """Lança um erro de CLI
 
         Args:
-            message (str | None, optional): Mensagem do erro. Defaults to None.
+            message (Union[str, None], optional): Mensagem do erro. Defaults to None.
 
         Raises:
             ShellCLIError: Erro lançado com a mensagem passada.
@@ -24,12 +24,12 @@ class CustomArgumentParser(argparse.ArgumentParser):
 
         raise ShellCLIError(message)
     
-    def exit(self, status: int = 0, message: str | None = None):
+    def exit(self, status: int = 0, message: Union[str, None] = None):
         """Lança um erro de CLI caso haja alguma falha no parser do comando.
 
         Args:
             status (int, optional): Status do parser do comando. Defaults to 0.
-            message (str | None, optional): Mensagem de erro. Defaults to None.
+            message (Union[str, None], optional): Mensagem de erro. Defaults to None.
 
         Raises:
             ShellCLIError: Erro lançado com a mensagem passada.
@@ -286,14 +286,14 @@ COMMAND_ALIAS_MAP = {
 }
 
 
-def parse_cli_command(user_input: str) -> Dict[str, Any] | None:
+def parse_cli_command(user_input: str) -> Union[Dict[str, Any], None]:
     """Fazer o parser do comando.
 
     Args:
         user_input (str): Entrada do usuário.
 
     Returns:
-        Dict[str, Any] | None: Dicionário com o comando e os argumentos
+        Union[Dict[str, Any], None]: Dicionário com o comando e os argumentos
         do comando.
     """
     try:

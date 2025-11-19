@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Tuple, Union
 
 from rich.markup import escape
 from rich.console import Console
@@ -26,7 +26,7 @@ def style_text(text: str, tags: str) -> str:
     return f"[{tags}]{escape(text)}[/]"
 
 
-def style_texts(*texts: Tuple[str, str] | str) -> str:
+def style_texts(*texts: Union[Tuple[str, str], str]) -> str:
     """Estiliza e concatena vários textos com estilos diferentes.
 
     Returns:
@@ -43,11 +43,11 @@ def style_texts(*texts: Tuple[str, str] | str) -> str:
     return result
 
 
-def style_path(path: Path | str, style: str = "bold green") -> str:
+def style_path(path: Union[Path, str], style: str = "bold green") -> str:
     """Estiliza os caminhos nas mensagens de saída dos comando.
 
     Args:
-        path (Path | str): Caminho que será estilizado.
+        path (Union[Path, str]): Caminho que será estilizado.
         style (str, optional): Estilo do caminho. Defaults to "bold green".
 
     Returns:
@@ -80,7 +80,7 @@ def print_error(console: Console, message: str):
     console.print(panel)
 
 
-def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, message: str | List[str] = RESPONSE_DEFAULT_MESSAGE):
+def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, message: Union[str, List[str]] = RESPONSE_DEFAULT_MESSAGE):
     """Imprime a mensagem formatada do resultado de um comando.
 
     Args:

@@ -4,7 +4,7 @@ import time
 from pathlib import Path
 from collections import deque
 from datetime import datetime
-from typing import List, Dict, Tuple, Any
+from typing import List, Dict, Tuple, Any, Union
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from multiprocessing.managers import DictProxy
 from multiprocessing import Manager, cpu_count
@@ -184,12 +184,12 @@ class ListItemsCommand(SafeCommand):
 
         console.print(table)
 
-    def set_size_cache(self, path: Path, cache: Dict[Path, Any] | DictProxy[Path, Any], value: Any):
+    def set_size_cache(self, path: Path, cache: Union[Dict[Path, Any], DictProxy[Path, Any]], value: Any):
         """Atualiza o cache do caminho.
 
         Args:
             path (Path): Caminho cujo cache será atualizado.
-            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache.
+            cache (Union[Dict[Path, Any], DictProxy[Path, Any]]): Cache.
             value (Any): Novo valor associado ao caminho.
         """
         try:
@@ -203,12 +203,12 @@ class ListItemsCommand(SafeCommand):
             "timestamp": time.time(),
         }
 
-    def check_size_cache(self, path: Path, cache: Dict[Path, Any] | DictProxy[Path, Any]) -> bool:
+    def check_size_cache(self, path: Path, cache: Union[Dict[Path, Any], DictProxy[Path, Any]]) -> bool:
         """Verifica se a cache existe, é válida e se não expirou.
 
         Args:
             path (Path): Caminho cuja cache será verificada.
-            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache.
+            cache (Union[Dict[Path, Any], DictProxy[Path, Any]]): Cache.
 
         Returns:
             bool: True, se a cache está ok. False, caso contrário.
@@ -234,11 +234,11 @@ class ListItemsCommand(SafeCommand):
         
         return True
 
-    def clear_size_cache(self, cache: Dict[Path, Any] | DictProxy[Path, Any]):
+    def clear_size_cache(self, cache: Union[Dict[Path, Any], DictProxy[Path, Any]]):
         """Limpa os valores de cache inválidos e expirados.
 
         Args:
-            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache que será limpa.
+            cache (Union[Dict[Path, Any], DictProxy[Path, Any]]): Cache que será limpa.
         """
         missing_cache = []
 
@@ -249,12 +249,12 @@ class ListItemsCommand(SafeCommand):
         for path in missing_cache:
             cache.pop(path, None)
 
-    def get_directory_size(self, path: Path, cache: Dict[Path, Any] | DictProxy[Path, Any]) -> Tuple[int, bool]:
+    def get_directory_size(self, path: Path, cache: Union[Dict[Path, Any], DictProxy[Path, Any]]) -> Tuple[int, bool]:
         """Calcula o tamanho, em bytes, do diretório.
 
         Args:
             path (Path): Caminho do diretório.
-            cache (Dict[Path, Any] | DictProxy[Path, Any]): Cache para otimização.
+            cache (Union[Dict[Path, Any], DictProxy[Path, Any]]): Cache para otimização.
 
         Returns:
             Tuple[int, bool]: O tamanho do diretório e se o cálculo é exato.
