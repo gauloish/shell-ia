@@ -1,9 +1,9 @@
 from rich.console import Console
-from shell_ia.core.command import BaseCommand
+from shell_ia.core.command import SafeCommand
 from shell_ia.state import ShellState
 
 
-class ChangeDirectoryCommand(BaseCommand):
+class ChangeDirectoryCommand(SafeCommand):
     """Implementa o comando 'cd' para mudar o diretório de trabalho atual do shell
     """
 

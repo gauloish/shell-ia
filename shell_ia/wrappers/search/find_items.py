@@ -4,7 +4,7 @@ from typing import List
 
 from rich.console import Console
 
-from shell_ia.core import BaseCommand
+from shell_ia.core import SafeCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -22,7 +22,7 @@ from shell_ia.core import (
 MAX_LENGTH = 80
 
 
-class FindItemsCommand(BaseCommand):
+class FindItemsCommand(SafeCommand):
     """Implementa o comando 'find' que busca arquivos/diretórios cujos nomes/caminhos
     correspondem a algum padrão de texto.
     """

@@ -5,7 +5,7 @@ from typing import List
 
 from rich.console import Console
 
-from shell_ia.core import BaseCommand
+from shell_ia.core import SafeCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -22,7 +22,7 @@ from shell_ia.core import (
 MAX_LENGTH = 80
 
 
-class FindTextCommand(BaseCommand):
+class FindTextCommand(SafeCommand):
     """Implementa o comando 'grep', buscando um padrão de texto nos arquivos de um caminho específico.
     """
     name = "grep"

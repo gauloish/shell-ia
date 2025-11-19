@@ -1,5 +1,5 @@
 from rich.console import Console
-from shell_ia.core.command import BaseCommand
+from shell_ia.core.command import SafeCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_path,
@@ -7,7 +7,7 @@ from shell_ia.utils import (
 )
 
 
-class GetCurrentDirectoryCommand(BaseCommand):
+class GetCurrentDirectoryCommand(SafeCommand):
     """Simula o comando "pwd" do padrão POSIX
     """
     name = "pwd"

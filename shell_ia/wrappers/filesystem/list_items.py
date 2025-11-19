@@ -13,7 +13,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
 
-from shell_ia.core import BaseCommand
+from shell_ia.core import SafeCommand
 from shell_ia.state import ShellState
 from shell_ia.utils import (
     style_text,
@@ -33,7 +33,7 @@ directory_size_cache = {}
 subdirectories_size_cache = {}
 
 
-class ListItemsCommand(BaseCommand):
+class ListItemsCommand(SafeCommand):
     """Essa classe simula os comandos ls/dir no UNIX/Windows.
     """
     name = "ls"
