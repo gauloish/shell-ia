@@ -1,12 +1,12 @@
 from rich.console import Console
 
-from shell_ia.core import SafeCommand
-from shell_ia.core import CommandParser
-from shell_ia.state import ShellState
-from shell_ia.utils import (
+from shell_ia.core.command import SafeCommand
+from shell_ia.tools.parser import CommandParser
+from shell_ia.utils.format import (
     style_path,
     print_response,
 )
+from shell_ia.state import ShellState
 
 
 class GetCurrentDirectoryCommand(SafeCommand):

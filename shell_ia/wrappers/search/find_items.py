@@ -4,16 +4,16 @@ from typing import List
 
 from rich.console import Console
 
-from shell_ia.core import SafeCommand
-from shell_ia.core import CommandParser
+from shell_ia.core.command import SafeCommand
+from shell_ia.tools.parser import CommandParser
 from shell_ia.state import ShellState
-from shell_ia.utils import (
+from shell_ia.utils.format import (
     style_path,
     style_text,
     style_texts,
     print_response,
 )
-from shell_ia.core import (
+from shell_ia.core.exceptions import (
     ShellIAError,
     PermissionDeniedError,
     PathNotFoundError,
@@ -35,7 +35,7 @@ class FindItemsCommand(SafeCommand):
         self.parser = CommandParser(prog=self.name)
 
         self.parser.add_argument("pattern", type=str)
-        self.parser.add_argument("path", default=".", type=str)
+        self.parser.add_argument("path", nargs="?", default=".", type=str)
         self.parser.add_argument("-r", action="store_true", dest="recursive")
 
     def execute(self,

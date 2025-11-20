@@ -4,15 +4,15 @@ from rich.table import Table
 from rich.panel import Panel
 
 from shell_ia.state import ShellState
-from shell_ia.core import SafeCommand
-from shell_ia.core import CommandParser
-from shell_ia.core import (
+from shell_ia.core.command import SafeCommand
+from shell_ia.tools.parser import CommandParser
+from shell_ia.core.exceptions import (
     ShellIAError,
     PathNotFoundError,
     PathNotAFileError,
     PermissionDeniedError,
 )
-from shell_ia.utils import (
+from shell_ia.utils.format import (
     style_text,
     style_path,
 )

@@ -1,6 +1,7 @@
 from rich.console import Console
-from shell_ia.core import SafeCommand
-from shell_ia.core import CommandParser
+
+from shell_ia.core.command import SafeCommand
+from shell_ia.tools.parser import CommandParser
 from shell_ia.state import ShellState
 
 
@@ -15,7 +16,7 @@ class ChangeDirectoryCommand(SafeCommand):
         """
         self.parser = CommandParser(prog=self.name)
 
-        self.parser.add_argument("path", default="~", type=str)
+        self.parser.add_argument("path", nargs="?", default="~", type=str)
 
     def execute(self, state: ShellState, console: Console, path: str = "~"):
         """Muda o diretório de trabalho atual para o diretório

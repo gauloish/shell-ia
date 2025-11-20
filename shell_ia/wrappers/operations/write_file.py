@@ -1,13 +1,13 @@
 from rich.console import Console
 
 from shell_ia.state import ShellState
-from shell_ia.core import NotSafeCommand
-from shell_ia.core import CommandParser
-from shell_ia.core import (
+from shell_ia.core.command import NotSafeCommand
+from shell_ia.tools.parser import CommandParser
+from shell_ia.core.exceptions import (
     PathNotAFileError,
     PermissionDeniedError,
 )
-from shell_ia.utils import (
+from shell_ia.utils.format import (
     style_text,
     style_path,
     print_response,
@@ -26,14 +26,14 @@ class WriteFileCommand(NotSafeCommand):
 
         parser.add_argument("path", type=str)
         parser.add_argument("content", type=str)
-        parser.add_argument("mode", default="w", choices=["w", "a"], type=str)
+        parser.add_argument("-a", action="store_true", dest="append", type=bool)
 
     def execute(self,
                 state: ShellState,
                 console: Console,
                 path: str,
                 content: str,
-                mode: str = "w"):
+                append: bool = False):
         """Abre um arquivo e sobrescreve/anexa o conteúdo dado.
 
         Args:
@@ -41,8 +41,8 @@ class WriteFileCommand(NotSafeCommand):
             console (Console): Console que irá imprimir a saída do comando.
             path (str): Caminho do arquivo que será escrito.
             content (str): Conteúdo que será escrito no arquivo.
-            mode (str, optional): Modo de escrita. Se "w", o conteúdo é sobrescrito.
-            Se "a", o conteúdo é anexado. Defaults to "w".
+            append (bool, optional): Se True, o conteúdo é anexado ao arquivo.
+            Se False, o conteúdo é sobrescrito no arquivo. Defaults to False.
 
         Raises:
             PathNotAFileError: Lançada se o caminho existe, mas não corresponde a um arquivo.
@@ -58,20 +58,16 @@ class WriteFileCommand(NotSafeCommand):
         if not state.check_path_scope(resolved_path):
             raise PermissionDeniedError().format(resolved_path)
         
-        if mode != "w":
-            mode = "a"
-
+        mode = "a" if append else "w"
+        
         try:
             with open(resolved_path, mode, encoding="utf-8") as file:
-                if mode == "a" and resolved_path.exists() and resolved_path.stat().st_size > 0:
+                if append and resolved_path.exists() and resolved_path.stat().st_size > 0:
                     file.write("\n")
                      
                 file.write(content)
 
-            if mode == "w":
-                op = "escrito"
-            else:
-                op = "anexado"
+            op = "anexado" if append else "escrito"
             
             print_response(
                 console,
