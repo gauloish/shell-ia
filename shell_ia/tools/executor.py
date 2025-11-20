@@ -1,3 +1,4 @@
+from typing import Dict, Union, Any
 from rich.console import Console
 
 from shell_ia.state import ShellState
@@ -26,8 +27,47 @@ class CommandExecutor:
                 validator: CommandValidator,
                 user_input: str):
 
+        result = self.check_command(user_input)
+
+        if result:
+            name = result.get("name")
+            args = result.get("args")
+
+            cmd = COMMAND_MAP.get(name)
+
+            if name and cmd:
+                try:
+                    should_execute = True
+
+                    if not cmd.is_safe():
+                        # TODO: fazer a validação com o usuário
+                        # should_execute = cmd.validate(validator)
+                        pass
+
+                    if should_execute:
+                        if args:
+                            cmd.execute(state, console, **args)
+                        else:
+                            cmd.execute(state, console)
+
+                except ShellIAError as e:
+                    print_error(console, e.message)
+            else:
+                # TODO: corrigir esse fluxo de execução
+                pass
+    
+    def check_command(self, user_input: str) -> Union[Dict[str, Any], None]:
+        """Verifica se a entrada do usuário corresponde à sintaxe de
+        algum comando puro do pshell.
+
+        Args:
+            user_input (str): Entrada do usuário.
+
+        Returns:
+            Union[Dict[str, Any], None]: Os argumentos do comando, caso a entrada
+            do usuário corresponda a tal comando. Caso contrário, retorna None.
+        """
         tokens = self.parser.tokenize(user_input)
-        not_command = False
 
         if tokens:
             name = tokens[0]
@@ -35,36 +75,6 @@ class CommandExecutor:
             try:
                 result = COMMAND_MAP[name].parse(tokens[1:])
             except Exception:
-                not_command = True
-        else:
-            not_command = True
-        
-        if not_command:
-            # TODO: implementar a integração com o LLM
-            result = dict()
+                return None
 
-            # FIXME: Mock para o result
-            pass
-
-        name = result.get("name")
-        args = result.get("args")
-
-        cmd = COMMAND_MAP.get(name)
-
-        if name and cmd and args:
-            try:
-                should_execute = True
-
-                if not cmd.is_safe():
-                    # TODO: fazer a validação com o usuário
-                    # should_execute = cmd.validate(validator)
-                    pass
-
-                if should_execute:
-                    cmd.execute(state, console, **args)
-
-            except ShellIAError as e:
-                print_error(console, e.message)
-        else:
-            # TODO: corrigir esse fluxo de execução
-            pass
+        return result
