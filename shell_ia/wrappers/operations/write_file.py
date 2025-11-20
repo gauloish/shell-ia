@@ -26,7 +26,7 @@ class WriteFileCommand(NotSafeCommand):
 
         parser.add_argument("path", type=str)
         parser.add_argument("content", type=str)
-        parser.add_argument("-a", action="store_true", dest="append", type=bool)
+        parser.add_argument("-a", action="store_true", dest="append")
 
     def execute(self,
                 state: ShellState,
