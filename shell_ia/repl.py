@@ -6,54 +6,13 @@ from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 from prompt_toolkit.styles import Style
 
 from shell_ia.state import ShellState
-from shell_ia.core import (
-    ShellIAError,
-    CommandValidator,
-)
-from shell_ia.utils import (
+from shell_ia.tools.validator import CommandValidator
+from shell_ia.tools.executor import CommandExecutor
+
+from shell_ia.utils.format import (
     style_text,
-    print_error,
+    # print_error,
 )
-from shell_ia.cli_parser import parse_cli_command
-from shell_ia.wrappers import (
-    ListItemsCommand,
-    RemoveItemCommand,
-    CopyItemCommand,
-    MoveItemCommand,
-    CreateFileCommand,
-    CreateDirectoryCommand,
-    ChangeDirectoryCommand,
-    GetCurrentDirectoryCommand,
-    ReadFileCommand,
-    WriteFileCommand,
-    FindTextCommand,
-    FindItemsCommand,
-)
-
-
-COMMAND_REGISTRY = [
-    # Comandos do "filesystem/"
-    ListItemsCommand(),
-    RemoveItemCommand(),
-    CopyItemCommand(),
-    MoveItemCommand(),
-    CreateFileCommand(),
-    CreateDirectoryCommand(),
-
-    # Comandos de "navigation/"
-    ChangeDirectoryCommand(),
-    GetCurrentDirectoryCommand(),
-
-    # Comandos de "operations/
-    ReadFileCommand(),
-    WriteFileCommand(),
-
-    # Comandos de "search/"
-    FindTextCommand(),
-    FindItemsCommand(),
-]
-
-COMMAND_MAP = {cmd.name: cmd for cmd in COMMAND_REGISTRY}
 
 
 def start_loop(state: ShellState):
@@ -80,8 +39,8 @@ def start_loop(state: ShellState):
         auto_suggest=AutoSuggestFromHistory()
     )
 
-    # TODO: usar o validador no executor antes de prosseguir para os comandos
-    validator = CommandValidator() # noqa: F841, E261
+    validator = CommandValidator()
+    executor = CommandExecutor()
 
     while True:
         try:
@@ -104,18 +63,7 @@ def start_loop(state: ShellState):
                 placeholder=placeholder
             )
 
-            result = parse_cli_command(user_input)
-
-            if result is None:
-                continue
-
-            cmd = result["cmd"]
-            args = result["args"]
-
-            try:
-                COMMAND_MAP[cmd].execute(state, console, **args)
-            except ShellIAError as e:
-                print_error(console, f"{e.message}!!!")
+            executor.execute(state, console, validator, user_input)
 
         except KeyboardInterrupt:
             break

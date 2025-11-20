@@ -5,7 +5,7 @@ import ctypes
 import getpass
 from pathlib import Path
 
-from shell_ia.core import (
+from shell_ia.core.exceptions import (
     ShellIAError,
     ShellSecurityError,
     SystemSupportError,
@@ -15,7 +15,7 @@ from shell_ia.core import (
     SymbolicLinkLoopError,
     ExpandPathError,
 )
-from shell_ia.utils import (
+from shell_ia.utils.format import (
     style_text,
     style_texts,
 )
