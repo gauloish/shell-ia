@@ -1,10 +1,10 @@
 import inspect
 from docstring_parser import parse
-from typing import Dict, Any
+from typing import List, Dict, Any
 
-from .validator import CommandValidator
-from .parser import CommandParser
-from .exceptions import ShellCLIError
+from shell_ia.tools.validator import CommandValidator
+from shell_ia.tools.parser import CommandParser
+from shell_ia.core.exceptions import ShellCLIError
 
 
 class BaseCommand:
@@ -78,12 +78,12 @@ class BaseCommand:
 
         return tool_schema
     
-    def parse(self, user_input: str) -> Dict[str, Any]:
-        """Faz o parsing da entrada do usuário com a sintaxe do
+    def parse(self, tokens: List[str]) -> Dict[str, Any]:
+        """Faz o parsing dos tokens de entrada do usuário com a sintaxe do
         comando e retorna os argumentos corretamente separados.
 
         Args:
-            user_input (str): Entrada do usuário.
+            tokens (List[str]): tokens de entrada do usuário.
 
         Raises:
             ShellCLIError: Lançada caso não seja possível fazer
@@ -92,12 +92,10 @@ class BaseCommand:
         Returns:
             Dict[str, Any]: Argumentos para a execução do comando.
         """
-        tokens = self.parser.tokenize_user_input(user_input)
-
         try:
             result = {
-                "cmd": tokens[0],
-                "args": vars(self.parser.parse_args(tokens[1:])),
+                "name": self.name,
+                "args": vars(self.parser.parse_args(tokens)),
             }
 
         except Exception:
