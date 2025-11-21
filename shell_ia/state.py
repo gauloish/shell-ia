@@ -25,6 +25,7 @@ class ShellState:
     def __init__(self):
         """Inicializa o caminho do diretório de trabalho atual do shell.
         """
+        self.output = False
 
         self.system = platform.system()
         is_super_user = False
@@ -234,3 +235,23 @@ class ShellState:
             return False
         
         return True
+    
+    def set_output(self):
+        """Define que houveram impressões de saída dos comandos do shell.
+        """
+        self.output = True
+
+    def get_output(self) -> bool:
+        """Indica se houveram impressões de saída dos comandos do shell.
+
+        Returns:
+            bool: Se True, houveram saídas dos comandos do shell.
+                Se False, então não houveram saídas.
+        """
+        return self.output
+    
+    def reset_output(self):
+        """Redefine a variável que controla se houveram impressões de saídas
+        dos comandos do shell.
+        """
+        self.output = False

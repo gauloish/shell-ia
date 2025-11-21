@@ -2,6 +2,7 @@ from typing import Any
 from collections import deque
 
 from rich.console import Console
+from shell_ia.state import ShellState
 
 
 class OutputBuffer:
@@ -20,12 +21,18 @@ class OutputBuffer:
         """
         self.buffer.append(output)
     
-    def print(self, console: Console):
+    def print(self, state: ShellState, console: Console):
         """Imprime e consome o buffer de saídas.
 
         Args:
+            state (ShellState): Variável que gerencia o estado interno do shell.
             console (Console): Console que irá imprimir as saídas.
         """
-        while self.buffer:
-            output = self.buffer.pop()
-            console.print(output)
+        if self.buffer:
+            state.set_output()
+
+            while self.buffer:
+                output = self.buffer.pop()
+                
+                console.print()
+                console.print(output)

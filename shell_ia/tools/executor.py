@@ -20,14 +20,22 @@ class CommandExecutor:
         """
         self.parser = CommandParser()
     
-    # TODO: documentar esse método
     def execute(self,
                 state: ShellState,
                 console: Console,
                 validator: CommandValidator,
                 user_input: str):
+        """Gerenciar o fluxo de execução do shell.
+
+        Args:
+            state (ShellState): Variável que gerencia o estado interno do shell.
+            console (Console): Console que irá imprimir as saídas dos comandos do shell.
+            validator (CommandValidator): Validador das entradas dos usuários.
+            user_input (str): Entrada do usuário.
+        """
 
         result = self.check_command(user_input)
+        run_llm = False
 
         if result:
             name = result.get("name")
@@ -47,15 +55,29 @@ class CommandExecutor:
 
                     if not cmd.is_safe():
                         should_execute = cmd.validate(validator, **args)
+                        state.set_output()
 
                     if should_execute:
                         cmd.execute(**args)
 
                 except ShellIAError as e:
                     print_error(console, e.message)
+                    state.set_output()
+                
+                # except Exception:
+                #     pass
             else:
-                # TODO: implementar esse fluxo de execução
-                pass
+                run_llm = True
+        else:
+            run_llm = True
+        
+        # TODO: implementar o fluxo de execução do LLM
+        if run_llm:
+            pass
+            
+        if state.get_output():
+            state.reset_output()
+            console.print()
     
     def check_command(self, user_input: str) -> Union[Dict[str, Any], None]:
         """Verifica se a entrada do usuário corresponde à sintaxe de
