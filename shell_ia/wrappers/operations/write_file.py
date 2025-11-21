@@ -86,6 +86,15 @@ class WriteFileCommand(NotSafeCommand):
             raise PermissionDeniedError("Permissão negada ao escrever no arquivo {}").format(resolved_path)
     
     def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
+        """Valida com o usuário os argumentos do comando 'write'.
+
+        Args:
+            validator (CommandValidator): Validador do comando.
+
+        Returns:
+            bool: Se True, então o usuário confirma os argumentos do comando.
+                Se False, o usuário não confirma.
+        """
         state: ShellState = kwargs["state"]
         console: Console = kwargs["console"]
 
