@@ -6,6 +6,7 @@ from rich.table import Table
 from shell_ia.state import ShellState
 from shell_ia.core.command import SafeCommand
 from shell_ia.tools.buffer import OutputBuffer
+from shell_ia.tools.parser import CommandParser
 from shell_ia.core.exceptions import ShellIAError
 
 
@@ -13,6 +14,13 @@ class ListProcessesCommand(SafeCommand):
     """Implementa o comando 'ps' do POSIX.
     """
     name = "ps"
+
+    def __init__(self):
+        """Criar o parser para o comando 'ps'.
+        """
+        self.parser = CommandParser(prog=self.name)
+
+        self.parser.add_argument("limit", nargs="?", default=-1, type=int)
 
     def execute(self, state: ShellState, console: Console, limit: int = -1):
         """Lista os processos ativos no momento.
@@ -35,7 +43,7 @@ class ListProcessesCommand(SafeCommand):
 
         try:
             processes = []
-            
+
             for proc in psutil.process_iter(["pid", "name", "cpu_percent", "memory_percent"]):
                 processes.append(proc.info)
 
