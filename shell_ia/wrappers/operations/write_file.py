@@ -7,6 +7,7 @@ from shell_ia.core.exceptions import (
     PathNotAFileError,
     PermissionDeniedError,
 )
+from shell_ia.tools.validator import CommandValidator
 from shell_ia.utils.format import (
     style_text,
     style_path,
@@ -79,3 +80,22 @@ class WriteFileCommand(NotSafeCommand):
 
         except PermissionError:
             raise PermissionDeniedError("Permissão negada ao escrever no arquivo {}").format(resolved_path)
+    
+    def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
+        state: ShellState = kwargs["state"]
+        console: Console = kwargs["console"]
+
+        path: str = kwargs["path"]
+        append: bool = kwargs["append"]
+        
+        try:
+            resolved_path = state.resolve_path(path)
+        except Exception:
+            resolved_path = path
+        
+        question = "Você tem certeza de que deseja {} conteúdo em {}?".format(
+            "anexar" if append else "sobrescrever",
+            style_path(resolved_path)
+        )
+
+        return validator.validate(console, question)

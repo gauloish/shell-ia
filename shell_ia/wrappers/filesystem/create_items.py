@@ -2,6 +2,7 @@ from rich.console import Console
 
 from shell_ia.core.command import NotSafeCommand
 from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.validator import CommandValidator
 from shell_ia.state import ShellState
 from shell_ia.utils.format import (
     style_path,
@@ -62,6 +63,32 @@ class CreateFileCommand(NotSafeCommand):
 
         except PermissionError:
             raise PermissionDeniedError("Permissão negada ao criar o arquivo {}").format(style_path(resolved_path))
+        
+    def validate(self, validator: CommandValidator, **kwargs) -> bool:
+        """Valida com o usuário os argumentos para o comando 'touch'.
+
+        Args:
+            validator (CommandValidator): Validador do comando.
+
+        Returns:
+            bool: Se True, então o usuário confirma os argumentos do comando.
+                Se False, o usuário não confirma.
+        """
+        state: ShellState = kwargs["state"]
+        console: Console = kwargs["console"]
+
+        path: str = kwargs["path"]
+
+        try:
+            resolved_path = state.resolve_path(path)
+        except Exception:
+            resolved_path = path
+
+        question = "Você tem certeza que deseja criar o arquivo {}?".format(
+            resolved_path,
+        )
+
+        return validator.validate(console, question)
 
 
 class CreateDirectoryCommand(NotSafeCommand):
@@ -106,3 +133,29 @@ class CreateDirectoryCommand(NotSafeCommand):
         
         except PermissionError:
             raise PermissionDeniedError("Permissão negada ao criar o diretório {}").format(style_path(resolved_path))
+
+    def validate(self, validator: CommandValidator, **kwargs) -> bool:
+        """Valida com o usuário os argumentos para o comando 'mkdir'.
+
+        Args:
+            validator (CommandValidator): Validador do comando.
+
+        Returns:
+            bool: Se True, então o usuário confirma os argumentos do comando.
+                Se False, o usuário não confirma.
+        """
+        state: ShellState = kwargs["state"]
+        console: Console = kwargs["console"]
+
+        path: str = kwargs["path"]
+
+        try:
+            resolved_path = state.resolve_path(path)
+        except Exception:
+            resolved_path = path
+
+        question = "Você tem certeza que deseja criar o diretório {}?".format(
+            style_path(resolved_path),
+        )
+
+        return validator.validate(console, question)

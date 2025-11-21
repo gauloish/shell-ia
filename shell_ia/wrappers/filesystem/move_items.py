@@ -4,6 +4,7 @@ from rich.console import Console
 
 from shell_ia.core.command import NotSafeCommand
 from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.validator import CommandValidator
 from shell_ia.state import ShellState
 from shell_ia.utils.format import (
     style_path,
@@ -85,3 +86,36 @@ class MoveItemCommand(NotSafeCommand):
                 style_path(resolved_source),
                 style_path(resolved_target)
             )
+
+    def validate(self, validator: CommandValidator, **kwargs) -> bool:
+        """Valida com o usuário os argumentos para o comando 'mv'.
+
+        Args:
+            validator (CommandValidator): Validador do comando.
+
+        Returns:
+            bool: Se True, então o usuário confirma os argumentos do comando.
+                Se False, o usuário não confirma.
+        """
+        state: ShellState = kwargs["state"]
+        console: Console = kwargs["console"]
+
+        source: str = kwargs["source"]
+        target: str = kwargs["target"]
+
+        try:
+            resolved_source = state.resolve_path(source)
+        except Exception:
+            resolved_source = source
+
+        try:
+            resolved_target = state.resolve_path(target)
+        except Exception:
+            resolved_target = target
+        
+        question = "Você tem certeza que deseja mover o conteúdo de {} para {}?".format(
+            style_path(resolved_source),
+            style_path(resolved_target)
+        )
+
+        return validator.validate(console, question)
