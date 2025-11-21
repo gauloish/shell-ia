@@ -27,6 +27,14 @@ from .terminal import (
     ExitTerminalCommand,
 )
 
+from .system import (
+    ListProcessesCommand,
+    StopProcessCommand,
+    SystemInfoCommand,
+    TestConnectivityCommand,
+)
+
+
 __all__ = [
     # Comandos de "filesystem/"
     "ListItemsCommand",
@@ -47,6 +55,12 @@ __all__ = [
     # Comandos de "search/"
     "FindTextCommand",
     "FindItemsCommand",
+
+    # Comandos de "system/"
+    "ListProcessesCommand",
+    "StopProcessCommand",
+    "SystemInfoCommand",
+    "TestConnectivityCommand",
     
     # Comandos de "terminal/"
     "ClearTerminalCommand",
