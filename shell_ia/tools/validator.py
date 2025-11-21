@@ -5,6 +5,9 @@ from prompt_toolkit.styles import Style
 
 from shell_ia.utils.format import style_text
 
+OK_RESPONSES = ["sim", "s", "yes", "y", "ok"]
+NOT_OK_RESPONSES = ["não", "nao", "n", "no"]
+
 
 class CommandValidator:
     """Classe que valida a entrada do usuário.
@@ -17,14 +20,12 @@ class CommandValidator:
             })
         )
     
-    def validate(self, console: Console, question: str, ok: str = "Sim", not_ok: str = "Não") -> bool:
+    def validate(self, console: Console, question: str) -> bool:
         """Valida a entrada do usuário.
 
         Args:
             console (Console): Console que irá imprimir o texto para o usuário.
             question (str): Questão de validação para o usuário.
-            ok (str, optional): Resposta para confirmação da validade da entrada. Defaults to "Sim".
-            not_ok (str, optional): Resposta para não confirmação da validade da entrada. Defaults to "Não".
 
         Returns:
             bool: Se True, o usuário confirma a validade da entrada. Se False, ele não confirma.
@@ -32,9 +33,9 @@ class CommandValidator:
         message = "\n{} {}{} {} {} {}".format(
             question,
             style_text("(", "bright_black"),
-            style_text(f"\"{ok}\"", "white"),
+            style_text("\"Sim\"", "white"),
             style_text("para sim,", "bright_black"),
-            style_text(f"\"{not_ok}\"", "white"),
+            style_text("\"Não\"", "white"),
             style_text("para não)", "bright_black")
         )
 
@@ -46,9 +47,6 @@ class CommandValidator:
             ("class:placeholder", "Sua resposta...")
         ])
 
-        ok = ok.strip()
-        not_ok = not_ok.strip()
-
         console.print(message, style="white")
 
         while True:
@@ -59,10 +57,10 @@ class CommandValidator:
 
             response = user_input.strip().lower()
 
-            if response == not_ok.lower():
+            if response in OK_RESPONSES:
                 return False
             
-            elif response == ok.lower():
+            elif response in NOT_OK_RESPONSES:
                 break
         
         return True
