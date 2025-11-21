@@ -12,8 +12,8 @@ class CommandValidator:
     def __init__(self):
         self.session = PromptSession(
             style=Style.from_dict({
-                "prompt.validation": "fg:white",
                 "placeholder": "fg:dimgrey",
+                "prompt.validation": "fg:white",
             })
         )
     
@@ -29,10 +29,13 @@ class CommandValidator:
         Returns:
             bool: Se True, o usuário confirma a validade da entrada. Se False, ele não confirma.
         """
-        message = "{} (\"{}\" para sim, \"{}\" para não)".format(
-            style_text(question, "bold white"),
-            style_text(ok, "bold green"),
-            style_text(not_ok, "bold green"),
+        message = "\n{} {}{} {} {} {}".format(
+            question,
+            style_text("(", "bright_black"),
+            style_text(f"\"{ok}\"", "white"),
+            style_text("para sim,", "bright_black"),
+            style_text(f"\"{not_ok}\"", "white"),
+            style_text("para não)", "bright_black")
         )
 
         prompt_message = FormattedText([
@@ -46,9 +49,9 @@ class CommandValidator:
         ok = ok.strip()
         not_ok = not_ok.strip()
 
-        while True:
-            console.print(message)
+        console.print(message, style="white")
 
+        while True:
             user_input = self.session.prompt(
                 message=prompt_message,
                 placeholder=placeholder,
@@ -58,6 +61,7 @@ class CommandValidator:
 
             if response == not_ok.lower():
                 return False
+            
             elif response == ok.lower():
                 break
         
