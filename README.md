@@ -10,7 +10,7 @@
 
 ## Presentations
 1. [Introdução](https://www.canva.com/design/DAG2jAl5vCY/4cS_l3-x-40Vt-YlIEJh9g/edit) <br>
-2. Link to your presentation (google slides, canva, etc.) <br>
+2. [Implementação](https://www.canva.com/design/DAG4iYxzBd4/Ii-Q-bStM-yq6PnrWy48og/view?utm_content=DAG4iYxzBd4&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hea6cff1a8b) <br>
 3. Link to your presentation (google slides, canva, etc.) <br>
 
 ## Abstract
