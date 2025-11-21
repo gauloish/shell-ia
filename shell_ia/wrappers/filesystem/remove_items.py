@@ -39,8 +39,7 @@ class RemoveItemCommand(NotSafeCommand):
         Raises:
             PermissionDeniedError: Lançada caso o caminho esteja fora da $HOME.
             PathNotFoundError: Lançada caso o caminho não exista.
-            PermissionDeniedError: Lançada caso o usuário não tenha permissão
-            para excluir o item.
+            PermissionDeniedError: Lançada caso o usuário não tenha permissão para excluir o item.
         """
         resolved_path = state.resolve_path(path)
         

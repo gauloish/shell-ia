@@ -42,7 +42,7 @@ class WriteFileCommand(NotSafeCommand):
             path (str): Caminho do arquivo que será escrito.
             content (str): Conteúdo que será escrito no arquivo.
             append (bool, optional): Se True, o conteúdo é anexado ao arquivo.
-            Se False, o conteúdo é sobrescrito no arquivo. Defaults to False.
+                Se False, o conteúdo é sobrescrito no arquivo. Defaults to False.
 
         Raises:
             PathNotAFileError: Lançada se o caminho existe, mas não corresponde a um arquivo.

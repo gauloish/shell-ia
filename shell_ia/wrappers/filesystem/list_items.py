@@ -62,11 +62,10 @@ class ListItemsCommand(SafeCommand):
             path (str, optional): Caminho do diretório. Defaults to '.'.
             detailed (bool, optional): Se True, então as informações dos itens serão detalhadas. Defaults to False.
             show_hidden (bool, optional): Se True, então os itens ocultos também serão listados. Defaults to False.
-
+            
         Raises:
             PathNotFoundError: Lançada caso o caminho do diretório não seja encontrado.
         """
-
         resolved_path = state.resolve_path(path)
 
         if not resolved_path.exists():

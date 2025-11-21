@@ -41,8 +41,7 @@ class ReadFileCommand(SafeCommand):
         Raises:
             PathNotFoundError: Lançada caso o arquivo não exista.
             PathNotAFileError: Lançada caso o caminho não corresponda a de um arquivo.
-            PermissionDeniedError: Lançada quando o usuário não tem permissão para
-            acessar o conteúdo do arquivo.
+            PermissionDeniedError: Lançada quando o usuário não tem permissão para acessar o conteúdo do arquivo.
             ShellIAError: Lançada caso não seja possível ler o conteúdo do arquivo.
         """
         resolved_path = state.resolve_path(path)

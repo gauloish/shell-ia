@@ -26,7 +26,7 @@ class CreateFileCommand(NotSafeCommand):
         self.parser.add_argument("path", type=str)
 
     def execute(self, state: ShellState, console: Console, path: str):
-        """Cria um novo arquivo no caminho dado por 'path'.
+        """Cria um novo arquivo dado pelo caminho 'path'.
 
         Args:
             state (ShellState): Estado do shell.
@@ -35,8 +35,8 @@ class CreateFileCommand(NotSafeCommand):
 
         Raises:
             PermissionDeniedError: Lançada se o arquivo estiver fora da $HOME.
-            PermissionDeniedError: Lançada se o usuário não tiver permissão para criar o arquivo
-            para criar o arquivo no caminho especificado.
+            PermissionDeniedError: Lançada se o usuário não tiver permissão para
+                criar o arquivo no caminho especificado.
         """
         resolved_path = state.resolve_path(path)
         
@@ -77,7 +77,7 @@ class CreateDirectoryCommand(NotSafeCommand):
         self.parser.add_argument("path", type=str)
 
     def execute(self, state: ShellState, console: Console, path: str):
-        """Cria um novo arquivo no caminho dado por 'path'.
+        """Cria um novo diretório dado pelo caminho 'path'.
 
         Args:
             state (ShellState): Estado do shell.
@@ -86,8 +86,7 @@ class CreateDirectoryCommand(NotSafeCommand):
 
         Raises:
             PermissionDeniedError: Lançada se o arquivo estiver fora da $HOME.
-            PermissionDeniedError: Lançada se o usuário não tiver permissão
-            para criar o arquivo no caminho especificado.
+            PermissionDeniedError: Lançada se o usuário não tiver permissão para criar o arquivo no caminho especificado.
         """
         resolved_path = state.resolve_path(path)
         
@@ -95,7 +94,7 @@ class CreateDirectoryCommand(NotSafeCommand):
             raise PermissionDeniedError().format(style_path(resolved_path))
         
         try:
-            resolved_path.mkdir(parents=False, exist_ok=False)
+            resolved_path.mkdir(parents=True, exist_ok=False)
 
             print_response(
                 console,

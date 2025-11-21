@@ -53,7 +53,7 @@ class FindTextCommand(SafeCommand):
             pattern (str): Padrão de texto.
             path (str, optional): Caminho que será analisado. Defaults to ".".
             recursive (bool, optional): Se True, a busca é recursiva. Se False, a busca
-            ocorre apenas nos arquivos do caminho. Defaults to False.
+                ocorre apenas nos arquivos do caminho. Defaults to False.
 
         Raises:
             PathNotFoundError: Lançada caso o caminho não exista.

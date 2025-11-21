@@ -52,14 +52,13 @@ class FindItemsCommand(SafeCommand):
             console (Console): Console que irá imprimir as saídas do comando.
             pattern (str): Padrão de texto que será aplicado nos nomes/caminhos dos arquivos/diretórios.
             path (str, optional): Caminho do diretório onde a busca será realizada. Defaults to ".".
-            recursive (bool, optional): Se True, a busca é feita recursivamente em todos os
-            subdiretórios. Se False, a busca é feita apenas dentro do diretório. Defaults to False.
+            recursive (bool, optional): Se True, a busca é feita recursivamente em todos os subdiretórios.
+                Se False, a busca é feita apenas dentro do diretório. Defaults to False.
 
         Raises:
             PathNotFoundError: Lançada caso o caminho dado não exista.
             PathNotADirectoryError: Lançada caso o caminho dado não seja um diretório.
-            PermissionDeniedError: Lançada caso o usuário não tenha permissão para acessar
-            os arquivos do diretório.
+            PermissionDeniedError: Lançada caso o usuário não tenha permissão para acessar os arquivos do diretório.
             ShellIAError: Lançada caso ocorra algum problema na busca.
         """
         resolved_path = state.resolve_path(path)

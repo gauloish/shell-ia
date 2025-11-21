@@ -29,7 +29,7 @@ class CopyItemCommand(NotSafeCommand):
         self.parser.add_argument("target", type=str)
 
     def execute(self, state: ShellState, console: Console, source: str, target: str):
-        """Copia de 'source' para 'target'.
+        """Copia o conteúdo de 'source' para 'target'.
 
         Args:
             state (ShellState): Estado do shell.
@@ -38,10 +38,10 @@ class CopyItemCommand(NotSafeCommand):
             target (str): Item que receberá a cópia (destino).
 
         Raises:
-            PermissionDeniedError: Lançada quando o caminho de 'target' está fora da $HOME.
+            PermissionDeniedError: Lançada quando 'target' está fora da $HOME.
             PathNotFoundError: Lançada quando o caminho de 'source' não existe.
-            PermissionDeniedError: Lançada quando o usuário não tem permissão para manipular
-            os arquivos de 'source' ou 'target'.
+            PermissionDeniedError: Lançada quando o usuário não tem permissão para
+                manipular os arquivos de 'source' ou 'target'.
         """
         resolved_source = state.resolve_path(source)
         resolved_target = state.resolve_path(target)

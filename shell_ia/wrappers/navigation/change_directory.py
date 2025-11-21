@@ -19,8 +19,7 @@ class ChangeDirectoryCommand(SafeCommand):
         self.parser.add_argument("path", nargs="?", default="~", type=str)
 
     def execute(self, state: ShellState, console: Console, path: str = "~"):
-        """Muda o diretório de trabalho atual para o diretório
-        dado no caminho 'path'.
+        """Muda o diretório de trabalho atual para o diretório dado no caminho 'path'.
 
         Args:
             state (ShellState): O estado do shell.

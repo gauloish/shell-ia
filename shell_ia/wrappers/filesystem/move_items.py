@@ -30,19 +30,19 @@ class MoveItemCommand(NotSafeCommand):
         self.parser.add_argument("target", type=str)
 
     def execute(self, state: ShellState, console: Console, source: str, target: str):
-        """Move/renomeia um diretório/arquivo a outro.
+        """Move o conteúdo de 'source' para 'target'.
 
         Args:
             state (ShellState): Estado do shell.
             console (Console): Console que irá imprimir as saídas do comando.
-            source (str): Caminho de origem.
-            target (str): Caminho de destino.
+            source (str): Item a ser movido (origem).
+            target (str): Item que recebera 'source' (destino).
 
         Raises:
-            PermissionDeniedError: Lançada se o destino estiver fora da $HOME.
-            PathNotFoundError: Lançada se a origem não existir.
+            PermissionDeniedError: Lançada se o 'target' estiver fora da $HOME.
+            PathNotFoundError: Lançada se 'source' não existir.
             PermissionDeniedError: Lançada se o usuário não tiver permissão para
-            manipular os itens de origem e destino.
+                manipular os itens de 'source' e 'target'.
         """
         resolved_source = state.resolve_path(source)
         resolved_target = state.resolve_path(target)
