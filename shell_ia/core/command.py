@@ -43,7 +43,7 @@ class BaseCommand:
             "str": "string",
             "int": "integer",
             "bool": "boolean",
-            "float": "number"
+            "float": "number",
         }
 
         params_name_mapping = {
@@ -51,6 +51,9 @@ class BaseCommand:
         }
 
         for param in sig.parameters.values():
+            if param.name in ["state", "console"]:
+                continue
+
             name = param.name
             param_doc = params_name_mapping.get(name, None)
             param_type = type_mapping.get(param.annotation.__name__, "string")
