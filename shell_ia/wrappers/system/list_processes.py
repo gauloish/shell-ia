@@ -15,6 +15,17 @@ class ListProcessesCommand(SafeCommand):
     name = "ps"
 
     def execute(self, state: ShellState, console: Console, limit: int = -1):
+        """Lista os processos ativos no momento.
+
+        Args:
+            state (ShellState): Variável que gerencia o estado interno do shell.
+            console (Console): Console que irá imprimir as saídas do comando.
+            limit (int, optional): A quantidade de processos que será listada.
+                Se negativo, imprime todos os processos. Defaults to -1.
+
+        Raises:
+            ShellIAError: Lançada caso ocorra algum erro ao listar os processos.
+        """
         table = Table(title="PROCESSOS ATIVOS", show_header=True, header_style="bold magenta")
         
         table.add_column("PID", style="cyan", width=6)
@@ -24,12 +35,13 @@ class ListProcessesCommand(SafeCommand):
 
         try:
             processes = []
+            
             for proc in psutil.process_iter(["pid", "name", "cpu_percent", "memory_percent"]):
                 processes.append(proc.info)
 
             processes.sort(key=lambda x: x.get("memory_percent", 0.0), reverse=True)
             
-            if limit == -1 or limit > len(processes):
+            if limit <= 0 or limit > len(processes):
                 limit = len(processes)
 
             for info in processes[:limit]:
