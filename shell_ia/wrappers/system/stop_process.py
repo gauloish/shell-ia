@@ -31,6 +31,18 @@ class StopProcessCommand(NotSafeCommand):
         self.parser.add_argument("pid", type=int)
 
     def execute(self, state: ShellState, console: Console, pid: int):
+        """Mata um processo pelo PID dele.
+
+        Args:
+            state (ShellState): Variável que gerencia o estado interno do shell.
+            console (Console): Console que irá imprimir as saídas do comando.
+            pid (int): PID do processo que será encerrado.
+
+        Raises:
+            ProcessNotFoundError: Lançada quando o PID não corresponde a nenhum processo ativo.
+            PermissionDeniedError: Lançada quando o usuário não tem permissão para encerrar o processo.
+            ShellIAError: Lançada quando ocorre algum erro ao encerrar o processo.
+        """
         try:
             process = psutil.Process(pid)
             process.terminate()
