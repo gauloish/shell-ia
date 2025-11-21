@@ -5,8 +5,16 @@ from rich.console import Console
 
 from shell_ia.state import ShellState
 from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.core.command import SafeCommand
-# from shell_ia.core.exceptions import
+from shell_ia.utils.format import (
+    style_text,
+    format_response,
+)
+from shell_ia.core.exceptions import (
+    ShellIAError,
+    TimeoutExpiredError,
+)
 
 
 class TestConnectivityCommand(SafeCommand):
@@ -23,6 +31,14 @@ class TestConnectivityCommand(SafeCommand):
         self.parser.add_argument("count", nargs="?", default=4, type=int)
 
     def execute(self, state: ShellState, console: Console, host: str, count: int = 4):
+        """Testa a conectividade de rede com o 'host' (ping).
+
+        Args:
+            state (ShellState): Variável que gerencia o estado interno do shell.
+            console (Console): Console que irá imprimir as saídas do comando.
+            host (str): Endereço de IP ou nome do host.
+            count (int, optional): Número de pacotes a enviar. Defaults to 4.
+        """
         system = platform.system()
         
         if system == "Windows":
@@ -32,19 +48,34 @@ class TestConnectivityCommand(SafeCommand):
         
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=5, check=False)
+            buffer = OutputBuffer()
             
             if result.returncode == 0:
-                console.print(f"[green]✅ SUCESSO:[/green] O host [cyan]{host}[/cyan] está acessível.")
+                title = "{}: {} {} {}".format(
+                    style_text("SUCESSO", "bold green"),
+                    style_text("O host", "white"),
+                    style_text(host, "cyan"),
+                    style_text("está acessível.", "white")
+                )
             else:
-                console.print(f"[bold red]❌ FALHA:[/bold red] O host [yellow]{host}[/yellow] não respondeu ou o comando falhou.")
+                title = "{}: {} {} {}".format(
+                    style_text("FALHA", "bold red"),
+                    style_text("O host", "white"),
+                    style_text(host, "cyan"),
+                    style_text("não respondeu.", "white")
+                )
+
+            buffer.insert(format_response(
+                title=title,
+                message=result.stdout
+            ))
                 
-            # Exibe a saída completa do ping (para detalhes)
-            console.print("\n[dim]--- Saída Detalhada ---[/dim]")
-            console.print(result.stdout)
+            buffer.print(state, console)
             
         except subprocess.TimeoutExpired:
-            console.print("[bold red]❌ TIMEOUT:[/bold red] A operação ping expirou após 5 segundos.")
+            raise TimeoutExpiredError().format("5 segundos")
 
-        except Exception as e:
-            pass
-            # raise CommandError(f"Falha ao executar ping: {e}")
+        except Exception:
+            raise ShellIAError("Falha ao testar a conectividade do host {}").format(
+                style_text(host, "cyan")
+            )

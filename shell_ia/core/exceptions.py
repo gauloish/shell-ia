@@ -10,6 +10,7 @@ SYMBOLIC_LINK_LOOP_DEFAULT_MESSAGE = "Loop de link simbólico detectado no camin
 EXPAND_PATH_DEFAULT_MESSAGE = "Não foi possível expandir o caminho {}"
 DIRECTORY_EXISTS_DEFAULT_MESSAGE = "O diretório {} já existe"
 PROCESS_NOT_FOUND_DEFAULT_MESSAGE = "Processo com PID \"{}\" não encontrado"
+TIMEOUT_EXPIRED_DEFAULT_MESSAGE = "Tempo de espera de {} expirou"
 
 
 class ShellIAError(Exception):
@@ -80,5 +81,10 @@ class DirectoryExistsError(ShellIAError):
 
 
 class ProcessNotFoundError(ShellIAError):
+    def __init__(self, message: str = PROCESS_NOT_FOUND_DEFAULT_MESSAGE):
+        super().__init__(message)
+
+
+class TimeoutExpiredError(ShellIAError):
     def __init__(self, message: str = PROCESS_NOT_FOUND_DEFAULT_MESSAGE):
         super().__init__(message)
