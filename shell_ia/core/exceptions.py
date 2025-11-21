@@ -9,6 +9,7 @@ PATH_NOT_A_FILE_DEFAULT_MESSAGE = "O caminho {} não é um arquivo"
 SYMBOLIC_LINK_LOOP_DEFAULT_MESSAGE = "Loop de link simbólico detectado no caminho {}"
 EXPAND_PATH_DEFAULT_MESSAGE = "Não foi possível expandir o caminho {}"
 DIRECTORY_EXISTS_DEFAULT_MESSAGE = "O diretório {} já existe"
+PROCESS_NOT_FOUND_DEFAULT_MESSAGE = "Processo com PID \"{}\" não encontrado"
 
 
 class ShellIAError(Exception):
@@ -17,7 +18,7 @@ class ShellIAError(Exception):
         self.message = message
 
     def format(self, *args, **kwargs):
-        self.message = self.message.format(*args, **kwargs)
+        self.message = self.message.format()
         return self
 
 
@@ -75,4 +76,9 @@ class ExpandPathError(ShellIAError):
 
 class DirectoryExistsError(ShellIAError):
     def __init__(self, message: str = DIRECTORY_EXISTS_DEFAULT_MESSAGE):
+        super().__init__(message)
+
+
+class ProcessNotFoundError(ShellIAError):
+    def __init__(self, message: str = PROCESS_NOT_FOUND_DEFAULT_MESSAGE):
         super().__init__(message)
