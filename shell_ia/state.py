@@ -97,6 +97,7 @@ class ShellState:
 
         if self.system == "Windows":
             subprocess.run("cls", shell=True)
+            
         elif self.system in ("Linux", "Darwin"):
             subprocess.run(["clear"])
 

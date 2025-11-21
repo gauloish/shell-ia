@@ -57,10 +57,10 @@ class CommandValidator:
 
             response = user_input.strip().lower()
 
-            if response in OK_RESPONSES:
+            if response in NOT_OK_RESPONSES:
                 return False
             
-            elif response in NOT_OK_RESPONSES:
+            elif response in OK_RESPONSES:
                 break
         
         return True

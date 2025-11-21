@@ -6,7 +6,10 @@ from shell_ia.utils.format import print_error
 
 from .validator import CommandValidator
 from .parser import CommandParser
-from shell_ia.core.exceptions import ShellIAError
+from shell_ia.core.exceptions import (
+    ShellIAError,
+    ShellExitError,
+)
 from shell_ia.core.registry import COMMAND_MAP
 
 
@@ -59,6 +62,9 @@ class CommandExecutor:
 
                     if should_execute:
                         cmd.execute(**args)
+                    
+                except ShellExitError as e:
+                    raise e
 
                 except ShellIAError as e:
                     print_error(console, e.message)
@@ -73,6 +79,7 @@ class CommandExecutor:
         
         # TODO: implementar o fluxo de execução do LLM
         if run_llm:
+            # NOTE: Tratar a exceção ShellExitError separadamente e lançar ela novamente para sair do shell.
             pass
             
         if state.get_output():

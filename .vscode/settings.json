@@ -2,4 +2,9 @@
     "flake8.args": [
         "--ignore=E501,W293",
     ],
+    "todo-tree.general.tags": [
+        "TODO",
+        "FIXME",
+        "NOTE",
+    ]
 }
