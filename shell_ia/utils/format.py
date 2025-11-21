@@ -109,3 +109,33 @@ def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, messag
     )
 
     console.print(panel)
+
+
+def format_response(title: str = RESPONSE_DEFAULT_TITLE, message: Union[str, List[str]] = RESPONSE_DEFAULT_MESSAGE) -> Panel:
+    """Formata a mensagem de saída de um comando.
+
+    Args:
+        title (str, optional): O título da mensagem. Defaults to RESPONSE_DEFAULT_TITLE.
+        message (str, optional): A mensagem que será formatada. Defaults to RESPONSE_DEFAULT_MESSAGE.
+    """
+    grid = Table.grid(expand=False)
+    grid.add_column()
+
+    if isinstance(message, str):
+        message = [message]
+    
+    for i in range(len(message)):
+        grid.add_row(message[i])
+    
+    if title == RESPONSE_DEFAULT_TITLE:
+        title = style_text(title, "bold white")
+
+    panel = Panel(
+        grid,
+        title=title,
+        title_align="left",
+        border_style="bright_black",
+        expand=False,
+    )
+
+    return panel
