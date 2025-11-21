@@ -77,6 +77,7 @@ def print_error(console: Console, message: str):
         expand=False,
     )
 
+    console.print()
     console.print(panel)
 
 
