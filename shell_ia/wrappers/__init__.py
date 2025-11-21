@@ -22,6 +22,11 @@ from .search import (
     FindItemsCommand,
 )
 
+from .terminal import (
+    ClearTerminalCommand,
+    ExitTerminalCommand,
+)
+
 __all__ = [
     # Comandos de "filesystem/"
     "ListItemsCommand",
@@ -42,4 +47,8 @@ __all__ = [
     # Comandos de "search/"
     "FindTextCommand",
     "FindItemsCommand",
+    
+    # Comandos de "terminal/"
+    "ClearTerminalCommand",
+    "ExitTerminalCommand",
 ]
