@@ -67,7 +67,7 @@ def print_error(console: Console, message: str):
     """
     grid = Table.grid(expand=False)
     grid.add_column()
-    grid.add_row(message)
+    grid.add_row(f"{message}!!!")
 
     panel = Panel(
         grid,
