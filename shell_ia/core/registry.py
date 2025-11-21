@@ -11,6 +11,10 @@ from shell_ia.wrappers import (
     WriteFileCommand,
     FindTextCommand,
     FindItemsCommand,
+    ListProcessesCommand,
+    StopProcessCommand,
+    SystemInfoCommand,
+    TestConnectivityCommand,
     ClearTerminalCommand,
     ExitTerminalCommand,
 )
@@ -36,6 +40,12 @@ COMMAND_REGISTRY = [
     # Comandos de "search/"
     FindTextCommand(),
     FindItemsCommand(),
+
+    # Comandos de "system/"
+    ListProcessesCommand(),
+    StopProcessCommand(),
+    SystemInfoCommand(),
+    TestConnectivityCommand(),
 
     # Comandos de "terminal/"
     ClearTerminalCommand(),
