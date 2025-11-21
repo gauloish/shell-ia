@@ -4,6 +4,7 @@ from rich.console import Console
 
 from shell_ia.state import ShellState
 from shell_ia.tools.buffer import OutputBuffer
+from shell_ia.tools.parser import CommandParser
 from shell_ia.core.command import NotSafeCommand
 from shell_ia.core.exceptions import (
     ShellIAError,
@@ -21,6 +22,13 @@ class StopProcessCommand(NotSafeCommand):
     """Implementa o comando 'kill' do POSIX.
     """
     name = "kill"
+
+    def __init__(self):
+        """Cria o parser para o comando 'kill'.
+        """
+        self.parser = CommandParser(prog=self.name)
+
+        self.parser.add_argument("pid", type=int)
 
     def execute(self, state: ShellState, console: Console, pid: int):
         try:
