@@ -24,11 +24,11 @@ class WriteFileCommand(NotSafeCommand):
     def __init__(self):
         """Cria o parser para o comando 'write'.
         """
-        parser = CommandParser(prog=self.name)
+        self.parser = CommandParser(prog=self.name)
 
-        parser.add_argument("path", type=str)
-        parser.add_argument("content", type=str)
-        parser.add_argument("-a", action="store_true", dest="append")
+        self.parser.add_argument("path", type=str)
+        self.parser.add_argument("content", type=str)
+        self.parser.add_argument("-a", action="store_true", dest="append")
 
     def execute(self,
                 state: ShellState,
