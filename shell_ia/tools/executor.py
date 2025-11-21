@@ -36,24 +36,25 @@ class CommandExecutor:
             cmd = COMMAND_MAP.get(name)
 
             if name and cmd:
+                if not args:
+                    args = {}
+                
+                args["state"] = state
+                args["console"] = console
+
                 try:
                     should_execute = True
 
                     if not cmd.is_safe():
-                        # TODO: fazer a validação com o usuário
-                        # should_execute = cmd.validate(validator)
-                        pass
+                        should_execute = cmd.validate(validator, **args)
 
                     if should_execute:
-                        if args:
-                            cmd.execute(state, console, **args)
-                        else:
-                            cmd.execute(state, console)
+                        cmd.execute(**args)
 
                 except ShellIAError as e:
                     print_error(console, e.message)
             else:
-                # TODO: corrigir esse fluxo de execução
+                # TODO: implementar esse fluxo de execução
                 pass
     
     def check_command(self, user_input: str) -> Union[Dict[str, Any], None]:
