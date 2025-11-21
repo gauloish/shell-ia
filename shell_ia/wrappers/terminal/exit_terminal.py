@@ -7,7 +7,7 @@ from shell_ia.core.exceptions import ShellExitError
 from shell_ia.tools.validator import CommandValidator
 
 
-class WriteFileCommand(NotSafeCommand):
+class ExitTerminalCommand(NotSafeCommand):
     """Implementa o comando 'exit' para sair do terminal.
     """
     name = "exit"

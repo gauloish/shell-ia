@@ -11,6 +11,8 @@ from shell_ia.wrappers import (
     WriteFileCommand,
     FindTextCommand,
     FindItemsCommand,
+    ClearTerminalCommand,
+    ExitTerminalCommand,
 )
 
 
@@ -34,6 +36,10 @@ COMMAND_REGISTRY = [
     # Comandos de "search/"
     FindTextCommand(),
     FindItemsCommand(),
+
+    # Comandos de "terminal/"
+    ClearTerminalCommand(),
+    ExitTerminalCommand(),
 ]
 
 COMMAND_MAP = {cmd.name: cmd for cmd in COMMAND_REGISTRY}
