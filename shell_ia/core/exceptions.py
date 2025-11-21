@@ -37,6 +37,11 @@ class ShellCLIError(ShellIAError):
         super().__init__(message)
 
 
+class ShellExitError(ShellIAError):
+    def __init__(self):
+        super().__init__()
+
+
 # Exceções dos Comandos
 class PathNotFoundError(ShellIAError):
     def __init__(self, message: str = PATH_NOT_FOUND_DEFAULT_MESSAGE):
