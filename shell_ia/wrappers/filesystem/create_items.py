@@ -3,10 +3,11 @@ from rich.console import Console
 from shell_ia.core.command import NotSafeCommand
 from shell_ia.tools.parser import CommandParser
 from shell_ia.tools.validator import CommandValidator
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.state import ShellState
 from shell_ia.utils.format import (
     style_path,
-    print_response,
+    format_response,
 )
 from shell_ia.core.exceptions import (
     PermissionDeniedError,
@@ -45,21 +46,23 @@ class CreateFileCommand(NotSafeCommand):
             raise PermissionDeniedError().format(style_path(resolved_path))
         
         try:
+            buffer = OutputBuffer()
+
             if resolved_path.exists():
                 resolved_path.touch(exist_ok=True)
 
-                print_response(
-                    console,
+                buffer.insert(format_response(
                     message="O arquivo {} já existe e foi atualizado.".format(style_path(resolved_path))
-                )
+                ))
                 
             else:
                 resolved_path.touch(exist_ok=True)
 
-                print_response(
-                    console,
+                buffer.insert(format_response(
                     message="O arquivo {} foi criado.".format(style_path(resolved_path))
-                )
+                ))
+            
+            buffer.print(state, console)
 
         except PermissionError:
             raise PermissionDeniedError("Permissão negada ao criar o arquivo {}").format(style_path(resolved_path))
@@ -123,10 +126,13 @@ class CreateDirectoryCommand(NotSafeCommand):
         try:
             resolved_path.mkdir(parents=True, exist_ok=False)
 
-            print_response(
-                console,
+            buffer = OutputBuffer()
+
+            buffer.insert(format_response(
                 message="O diretório {} foi criado.".format(style_path(resolved_path))
-            )
+            ))
+
+            buffer.print(state, console)
 
         except FileExistsError:
             raise DirectoryExistsError().format(style_path(resolved_path))

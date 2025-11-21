@@ -6,12 +6,13 @@ from rich.console import Console
 
 from shell_ia.core.command import SafeCommand
 from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.state import ShellState
 from shell_ia.utils.format import (
     style_path,
     style_text,
     style_texts,
-    print_response,
+    format_response,
 )
 from shell_ia.core.exceptions import (
     ShellIAError,
@@ -96,18 +97,17 @@ class FindItemsCommand(SafeCommand):
             except Exception:
                 continue
 
-        console.print()
+        buffer = OutputBuffer()
 
-        print_response(
-            console,
+        buffer.insert(format_response(
             title="{} {}".format(
                 style_text("Arquivos/Diretórios encontrados em", "bold white"),
                 style_path(resolved_path)
             ),
             message=results
-        )
+        ))
 
-        console.print()
+        buffer.print(state, console)
 
     def get_items(self, path: Path, pattern: str, recursive: bool) -> List[Path]:
         """Retorna os arquivos/diretórios cujos nomes correspondem ao padrão fornecido.

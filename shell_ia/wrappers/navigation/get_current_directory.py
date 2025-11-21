@@ -2,9 +2,10 @@ from rich.console import Console
 
 from shell_ia.core.command import SafeCommand
 from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.utils.format import (
     style_path,
-    print_response,
+    format_response,
 )
 from shell_ia.state import ShellState
 
@@ -27,9 +28,11 @@ class GetCurrentDirectoryCommand(SafeCommand):
             console (Console): Console usado para imprimir as saídas do comando.
         """
         cwd = state.get_display_cwd(short=False)
+        buffer = OutputBuffer()
 
-        print_response(
-            console,
+        buffer.insert(format_response(
             title="Diretório de Trabalho Atual",
             message=style_path(cwd)
-        )
+        ))
+
+        buffer.print(state, console)

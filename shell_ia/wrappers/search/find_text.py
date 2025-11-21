@@ -7,12 +7,13 @@ from rich.console import Console
 
 from shell_ia.core.command import SafeCommand
 from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.state import ShellState
 from shell_ia.utils.format import (
     style_path,
     style_text,
     style_texts,
-    print_response,
+    format_response,
 )
 from shell_ia.core.exceptions import (
     ShellIAError,
@@ -80,6 +81,8 @@ class FindTextCommand(SafeCommand):
         found_matches = False
         regex = re.compile(pattern)
 
+        buffer = OutputBuffer()
+
         for file in files:
             results = []
 
@@ -103,26 +106,23 @@ class FindTextCommand(SafeCommand):
             if len(results) != 0:
                 found_matches = True
 
-                console.print()
-                print_response(
-                    console,
+                buffer.insert(format_response(
                     title="{} {}".format(
                         style_text("Correspondências em", "bold white"),
                         style_path(file)
                     ),
                     message=results
-                )
+                ))
 
         if not found_matches:
-            print_response(
-                console,
+            buffer.insert(format_response(
                 message="O padrão \"{}\" não foi encontrado em {}".format(
                     style_text(pattern, "bold purple"),
                     style_path(resolved_path)
                 )
-            )
-        else:
-            console.print()
+            ))
+
+        buffer.print(state, console)
     
     def clean_line(self, line: str) -> str:
         """Limpa a a linha de qualquer caractere de controle e possíveis

@@ -15,6 +15,7 @@ from rich.panel import Panel
 
 from shell_ia.core.command import SafeCommand
 from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.state import ShellState
 from shell_ia.utils.format import (
     style_text,
@@ -72,14 +73,15 @@ class ListItemsCommand(SafeCommand):
             raise PathNotFoundError().format(style_path(resolved_path))
         
         items = self.list_items(resolved_path, detailed, show_hidden)
-        console.print()
+
+        buffer = OutputBuffer()
 
         if detailed:
-            self.print_detailed_list(resolved_path, console, items)
+            buffer.insert(self.get_detailed_list(resolved_path, items))
         else:
-            self.print_simple_list(resolved_path, console, items)
+            buffer.insert(self.get_simple_list(resolved_path, items))
 
-        console.print()
+        buffer.print(state, console)
     
     def get_pretty_item(self, item: Dict[str, Any], detailed: bool) -> Dict[str, Any]:
         """Formata um item específico com uma visualização user-friendly.
@@ -142,13 +144,12 @@ class ListItemsCommand(SafeCommand):
         
         return pretty_items
 
-    def print_simple_list(self, path: Path, console: Console, items: List[Dict]):
-        """Imprime uma lista simples dos itens de um diretório específico.
+    def get_simple_list(self, path: Path, items: List[Dict]) -> Panel:
+        """Gera uma lista simples dos itens de um diretório específico.
 
         Args:
             path (Path): Caminho do diretório.
-            console (Console): Console.
-            items (List[Dict]): Os itens a serem impressos.
+            items (List[Dict]): Os itens a serem listados.
         """
         items = self.get_pretty_items(items, detailed=False)
         output = Table.grid(expand=False)
@@ -165,15 +166,14 @@ class ListItemsCommand(SafeCommand):
             safe_box=True,
         )
 
-        console.print(panel)
+        return panel
 
-    def print_detailed_list(self, path: Path, console: Console, items: List[Dict]):
-        """Imprime um lista detalhada dos itens de um diretório específico.
+    def get_detailed_list(self, path: Path, items: List[Dict]) -> Table:
+        """Gera uma lista detalhada dos itens de um diretório específico.
 
         Args:
             path (Path): Caminho do diretório.
-            console (Console): Console.
-            items (List[Dict]): Os itens a serem impressos.
+            items (List[Dict]): Os itens a serem listados.
         """
         table = Table(
             title=style_texts(("Detalhes de ", "white"), style_path(path)),
@@ -191,7 +191,7 @@ class ListItemsCommand(SafeCommand):
         for item in items:
             table.add_row(item["name"], item["size"], item["modified_time"])
 
-        console.print(table)
+        return table
 
     def set_size_cache(self, path: Path, cache: Union[Dict[Path, Any], DictProxy[Path, Any]], value: Any):
         """Atualiza o cache do caminho.

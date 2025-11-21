@@ -5,10 +5,11 @@ from rich.console import Console
 from shell_ia.core.command import NotSafeCommand
 from shell_ia.tools.parser import CommandParser
 from shell_ia.tools.validator import CommandValidator
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.state import ShellState
 from shell_ia.utils.format import (
     style_path,
-    print_response,
+    format_response,
 )
 from shell_ia.core.exceptions import (
     PermissionDeniedError,
@@ -57,23 +58,25 @@ class MoveItemCommand(NotSafeCommand):
         try:
             shutil.move(resolved_source, resolved_target)
 
+            buffer = OutputBuffer()
+
             if resolved_source.is_dir():
-                print_response(
-                    console,
+                buffer.insert(format_response(
                     message="O diretório {} foi movido para {}.".format(
                         style_path(resolved_source),
                         style_path(resolved_target)
                     )
-                )
+                ))
 
             else:
-                print_response(
-                    console,
+                buffer.insert(format_response(
                     message="O arquivo {} foi movido para {}.".format(
                         style_path(resolved_source),
                         style_path(resolved_target)
                     )
-                )
+                ))
+            
+            buffer.print(state, console)
             
         except PermissionError:
             raise PermissionDeniedError("Permissão negada ao ler {} e/ou copiar para {}").format(

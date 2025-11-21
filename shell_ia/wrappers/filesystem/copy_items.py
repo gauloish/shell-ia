@@ -3,11 +3,12 @@ from rich.console import Console
 
 from shell_ia.core.command import NotSafeCommand
 from shell_ia.tools.parser import CommandParser
-from shell_ia.state import ShellState
 from shell_ia.tools.validator import CommandValidator
+from shell_ia.tools.buffer import OutputBuffer
+from shell_ia.state import ShellState
 from shell_ia.utils.format import (
     style_path,
-    print_response,
+    format_response,
 )
 from shell_ia.core.exceptions import (
     PermissionDeniedError,
@@ -54,27 +55,29 @@ class CopyItemCommand(NotSafeCommand):
             raise PathNotFoundError().format(style_path(resolved_source))
         
         try:
+            buffer = OutputBuffer()
+
             if resolved_source.is_dir():
                 shutil.copytree(resolved_source, resolved_target, dirs_exist_ok=True)
 
-                print_response(
-                    console,
+                buffer.insert(format_response(
                     message="O diretório {} foi copiado para {}.".format(
                         style_path(resolved_source),
                         style_path(resolved_target)
                     )
-                )
+                ))
 
             else:
                 shutil.copy2(resolved_source, resolved_target)
 
-                print_response(
-                    console,
+                buffer.insert(format_response(
                     message="O arquivo {} foi copiado para {}.".format(
                         style_path(resolved_source),
                         style_path(resolved_target)
                     )
-                )
+                ))
+            
+            buffer.print(state, console)
 
         except PermissionError:
             raise PermissionDeniedError("Permissão negada ao ler {} e/ou copiar para {}").format(

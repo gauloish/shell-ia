@@ -3,6 +3,7 @@ from rich.console import Console
 from shell_ia.state import ShellState
 from shell_ia.core.command import NotSafeCommand
 from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.core.exceptions import (
     PathNotAFileError,
     PermissionDeniedError,
@@ -11,7 +12,7 @@ from shell_ia.tools.validator import CommandValidator
 from shell_ia.utils.format import (
     style_text,
     style_path,
-    print_response,
+    format_response,
 )
 
 
@@ -70,13 +71,16 @@ class WriteFileCommand(NotSafeCommand):
 
             op = "anexado" if append else "escrito"
             
-            print_response(
-                console,
+            buffer = OutputBuffer()
+
+            buffer.insert(format_response(
                 message="{} {}".format(
                     style_text(f"Conteúdo {op} no arquivo", "white"),
                     style_path(resolved_path)
                 )
-            )
+            ))
+
+            buffer.print(state, console)
 
         except PermissionError:
             raise PermissionDeniedError("Permissão negada ao escrever no arquivo {}").format(resolved_path)
@@ -93,6 +97,7 @@ class WriteFileCommand(NotSafeCommand):
         except Exception:
             resolved_path = path
         
+        # TODO: adicionar o conteúdo do arquivo no texto de validação
         question = "Você tem certeza de que deseja {} conteúdo em {}?".format(
             "anexar" if append else "sobrescrever",
             style_path(resolved_path)

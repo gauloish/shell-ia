@@ -6,6 +6,7 @@ from rich.panel import Panel
 from shell_ia.state import ShellState
 from shell_ia.core.command import SafeCommand
 from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.core.exceptions import (
     ShellIAError,
     PathNotFoundError,
@@ -83,7 +84,10 @@ class ReadFileCommand(SafeCommand):
                 expand=False,
             )
 
-            console.print(panel)
+            buffer = OutputBuffer()
+
+            buffer.insert(panel)
+            buffer.print(state, console)
 
         except PermissionError:
             raise PermissionDeniedError("Permissão negada ao ler o arquivo {}").format(resolved_path)

@@ -6,10 +6,11 @@ from rich.console import Console
 from shell_ia.core.command import NotSafeCommand
 from shell_ia.tools.parser import CommandParser
 from shell_ia.tools.validator import CommandValidator
+from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.state import ShellState
 from shell_ia.utils.format import (
     style_path,
-    print_response,
+    format_response,
 )
 from shell_ia.core.exceptions import (
     PermissionDeniedError,
@@ -51,21 +52,23 @@ class RemoveItemCommand(NotSafeCommand):
             raise PathNotFoundError().format(style_path(resolved_path))
             
         try:
+            buffer = OutputBuffer()
+
             if resolved_path.is_dir():
                 shutil.rmtree(resolved_path)
 
-                print_response(
-                    console,
+                buffer.insert(format_response(
                     message="O diretório {} foi removido.".format(style_path(resolved_path))
-                )
+                ))
             
             else:
                 os.remove(resolved_path)
 
-                print_response(
-                    console,
+                buffer.insert(format_response(
                     message="O arquivo {} foi removido.".format(style_path(resolved_path))
-                )
+                ))
+            
+            buffer.print(state, console)
             
         except PermissionError:
             raise PermissionDeniedError().format(style_path(resolved_path))
