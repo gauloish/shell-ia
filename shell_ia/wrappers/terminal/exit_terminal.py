@@ -3,7 +3,7 @@ from rich.console import Console
 from shell_ia.state import ShellState
 from shell_ia.core.command import NotSafeCommand
 from shell_ia.tools.parser import CommandParser
-from shell_ia.core.exceptions import ShellExitError
+from shell_ia.core.exceptions import ShellExit
 from shell_ia.tools.validator import CommandValidator
 
 
@@ -27,7 +27,7 @@ class ExitTerminalCommand(NotSafeCommand):
         Raises:
             ShellExitError: Lançada para indicar o encerramento da sessão do shell.
         """
-        raise ShellExitError()
+        raise ShellExit()
     
     def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
         """Valida com o usuário os argumentos do comando 'clear'.

@@ -9,7 +9,7 @@ from shell_ia.state import ShellState
 from shell_ia.tools.validator import CommandValidator
 from shell_ia.tools.executor import CommandExecutor
 from shell_ia.tools.llm_client import LLMClient
-from shell_ia.core.exceptions import ShellExitError
+from shell_ia.core.exceptions import ShellExit
 from shell_ia.utils.format import style_text
 
 
@@ -64,10 +64,10 @@ def start_loop(state: ShellState):
 
             executor.execute(state, console, validator, llm_client, user_input)
 
-        except (ShellExitError, KeyboardInterrupt, EOFError):
+        except (ShellExit, KeyboardInterrupt, EOFError):
             break
 
-        except Exception:
-            continue
+        # except Exception:
+        #     continue
 
     console.print(style_text("\nSaindo...", "bold yellow"))
