@@ -8,12 +8,12 @@
 202301473 - Matheus Guilherme de Oliveira Moreno <br>
 202301476 - Monik Alves da Costa <br>
 
-## Presentations
+## Apresentações
 1. [Introdução](https://www.canva.com/design/DAG2jAl5vCY/4cS_l3-x-40Vt-YlIEJh9g/edit) <br>
 2. [Implementação](https://www.canva.com/design/DAG4iYxzBd4/Ii-Q-bStM-yq6PnrWy48og/view?utm_content=DAG4iYxzBd4&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hea6cff1a8b) <br>
 3. Link to your presentation (google slides, canva, etc.) <br>
 
-## Abstract
+## Resumo
 O **shell.ia** é um shell com IA integrada que oferece um ambiente sandbox para manipular a API do sistema operacional de forma fácil e segura. Seu diferencial é permitir que o usuário descreva operações de um shell em linguagem natural, sem a necessidade de dominar a sintaxe de um shell tradicional.
 
 O sistema usa modelos de processamento de linguagem natural para interpretar prompts e mapear ações para chamadas à API do SO, com validações semânticas e conversão para comandos executáveis. A execução ocorre em um sandbox isolado com políticas de segurança, controle de permissões e logs para auditoria.
@@ -22,21 +22,89 @@ Esperamos que os usuários possam realizar tarefas comuns (listar arquivos, busc
 
 O **shell.ia** torna a interação com terminais mais acessível e natural, expandindo possibilidades de automação sem comprometer a segurança, democratizando o uso do shell e permitindo que pessoas leigas possam aprender mais sobre o funcionamento do sistema operacional.
 
-## Introduction
-- **Motivation:** A motivação do projeto Shell-IA é tornar a interação com o terminal mais acessível, intuitiva e eficiente. Muitos usuários encontram dificuldades em lembrar e utilizar corretamente os comandos e suas sintaxes no shell tradicional. Com a integração de inteligência artificial, o Shell-IA busca eliminar essa barreira, permitindo que o usuário se comunique em linguagem natural, sem precisar conhecer comandos específicos. Dessa forma, o terminal se torna uma ferramenta mais amigável e inclusiva, capaz de interpretar intenções e executar ações de forma inteligente, unindo a praticidade da linguagem humana ao poder dos sistemas de linha de comando.
-- **Literature review:** Abaixo, temos algumas referências encontradas na literatura:
+## Introdução
+- **Motivação:** A motivação do projeto Shell-IA é tornar a interação com o terminal mais acessível, intuitiva e eficiente. Muitos usuários encontram dificuldades em lembrar e utilizar corretamente os comandos e suas sintaxes no shell tradicional. Com a integração de inteligência artificial, o Shell-IA busca eliminar essa barreira, permitindo que o usuário se comunique em linguagem natural, sem precisar conhecer comandos específicos. Dessa forma, o terminal se torna uma ferramenta mais amigável e inclusiva, capaz de interpretar intenções e executar ações de forma inteligente, unindo a praticidade da linguagem humana ao poder dos sistemas de linha de comando.
+- **Referências na literatura:** Abaixo, temos algumas referências encontradas na literatura:
   - https://github.com/BuilderIO/ai-shell
   - https://github.com/microsoft/Codex-CLI
   - https://github.com/ricklamers/shell-ai
   - https://github.com/TheR1D/shell_gpt
   - https://medium.com/thesecmaster/bring-ai-on-your-terminal-learn-how-to-integrate-your-terminal-with-ai-using-shell-gpt-daf5194a914a#d3c3
-- **Project goal(s):** Ao realizar este projeto, queremos consolidar nosso entendimento sobre os fundamentos de sistemas operacionais — como processos, threads, gerenciamento de memória, sistemas de arquivos e chamadas de sistema — enquanto aplicamos tais conceitos ao ambiente shell, explorando como o sistema operacional interpreta, agenda, executa e gerencia comandos; além disso, queremos aprimorar nossas habilidades práticas em interagir com o kernel e o usuário (por meio de chamadas ao sistema, abstracções de shell, permissões de acesso) e desenvolver a capacidade de diagnosticar e otimizar execuções, garantindo que o shell-IA se integre de modo seguro e eficiente ao ambiente de sistema.
+- **Objetivos do projeto:** Ao realizar este projeto, queremos consolidar nosso entendimento sobre os fundamentos de sistemas operacionais — como processos, threads, gerenciamento de memória, sistemas de arquivos e chamadas de sistema — enquanto aplicamos tais conceitos ao ambiente shell, explorando como o sistema operacional interpreta, agenda, executa e gerencia comandos; além disso, queremos aprimorar nossas habilidades práticas em interagir com o kernel e o usuário (por meio de chamadas ao sistema, abstracções de shell, permissões de acesso) e desenvolver a capacidade de diagnosticar e otimizar execuções, garantindo que o shell-IA se integre de modo seguro e eficiente ao ambiente de sistema.
 
-## Methods
-- **Dataset:** Describe your data or experiments to run. Were those collected or taken from literature? Running an EDA (Exploratory Data Analysis) also helps to describe data.
-- **Models:** Algorithms, software stack, infrastructure (real/simulated), ...
-- Measures: How will you check if the project goal(s) was/were achieved? (qualitative, quantitative)
-- Flowchart: A diagram of the project phases (a picture!)
+## Métodos
+
+### Comandos
+Abaixo temos uma tabela resumindo os comandos implementados que estão disponíveis para uso do usuários, seja com o uso direto dos comandos ou com o uso indireto a partir da IA.
+
+
+| Comando (Nome do Wrapper) | Alias Comum | Categoria | Tipo de Operação |
+| :---: | :---: | :--- | :--- |
+| **`change_directory`** | `cd` | **Navegação** | Leitura/Estado (Altera o CWD). |
+| **`get_current_directory`** | `pwd` | **Navegação** | Leitura (Exibe o CWD). |
+| **`read_file`** | `read` | **Leitura** | Leitura (Exibe conteúdo do arquivo com *highlighting*). |
+| **`write_file`** | `write` | **Escrita** | Escrita Crítica (Sobrescreve/Anexa conteúdo no arquivo). |
+| **`list_items`** | `ls` | **Arquivos** | Leitura (Lista arquivos/diretórios e metadados). |
+| **`create_directory`** | `mkdir` | **Arquivos** | Escrita Crítica (Cria diretórios). |
+| **`create_file`** | `touch` | **Arquivos** | Escrita Crítica (Cria/Atualiza arquivos). |
+| **`copy_item`** | `cp` | **Arquivos** | Escrita Crítica (Cria cópias de arquivos/diretórios). |
+| **`move_item`** | `mv` | **Arquivos** | Escrita Crítica (Move/Renomeia arquivos/diretórios). |
+| **`remove_item`** | `rm` | **Arquivos** | Deleção Crítica (Exclui arquivos/diretórios). |
+| **`find_text`** | `grep` | **Busca** | Leitura (Busca padrão de texto em arquivos). |
+| **`find_files`** | `find` | **Busca** | Leitura (Busca arquivos/diretórios). |
+| **`list_processes`** | `ps` | **Sistema** | Leitura/Ação (Lista processos ativos). |
+| **`stop_process`** | `kill` | **Sistema** | Ação Crítica (Encerra um processo pelo PID). |
+| **`test_connectivity`** | `ping` | **Sistema** | Leitura (Testa conexão de rede). |
+| **`system_info`** | `info` | **Sistema** | Leitura (Exibe informações de hardware/SO). |
+| **`clear_terminal`** | `clear` | **Terminal** | Ação (Limpa a tela do terminal). |
+| **`exit_terminal`** | `exit` | **Terminal** | Ação (Encerra o aplicativo). |
+
+### Políticas de Segurança
+
+[...]
+
+### Fluxograma
+
+Abaixo temos o fluxograma do Shell-IA, detalhando sua implementação e o fluxo de execução.
+
+
+```mermaid
+---
+config:
+  theme: redux
+  layout: dagre
+  look: neo
+---
+flowchart LR
+    n1(["INÍCIO: Loop REPL"]) --> n2["INPUT"]
+    n2 --> n3["PARSER: É um Comando Puro?"]
+    n3 -- Não --> n4["LLM: Traduzir Intenção"]
+    n4 --> n5["EXECUTOR"]
+    n3 -- Sim --> n5
+    n6["VALIDAÇÂO: O Usuário Confirma a Execução?"] -- Não --> n5
+    n5 -- Comando Não Seguro --> n6
+    n6 -- SIm --> n7["WRAPPER"]
+    n5 -- Comando Seguro --> n7
+    n5 -- Sem Comandos a Processar --> n1
+    n7 --> n8["SEGURANÇA: Execução Dentro do Escopo Permitido?"]
+    n8 -- Sim --> n10["EXECUÇÃO"]
+    n10 -- Falha --> n9["ERRO"]
+    n8 -- Não --> n9
+    n9 --> n11["OUTPUT"]
+    n11 -- Processa o Próximo COmando --> n5
+    n10 -- Sucesso --> n11
+
+    n2@{ shape: rect}
+    n3@{ shape: diam}
+    n4@{ shape: rect}
+    n5@{ shape: rect}
+    n6@{ shape: diam}
+    n7@{ shape: rect}
+    n8@{ shape: diam}
+    n10@{ shape: rect}
+    n9@{ shape: rect}
+    n11@{ shape: rect}
+```
 
 ## Results
 - Plots
