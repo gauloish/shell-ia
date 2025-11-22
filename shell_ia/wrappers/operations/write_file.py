@@ -99,7 +99,7 @@ class WriteFileCommand(NotSafeCommand):
         console: Console = kwargs["console"]
 
         path: str = kwargs["path"]
-        append: bool = kwargs["append"]
+        append: bool = kwargs.get("append", False)
         
         try:
             resolved_path = state.resolve_path(path)
