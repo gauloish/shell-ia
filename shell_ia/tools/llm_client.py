@@ -5,7 +5,10 @@ from google.genai import types
 from google.genai.errors import APIError
 
 from shell_ia.core.registry import COMMAND_MAP
-from shell_ia.core.exceptions import LLMToolingError
+from shell_ia.core.exceptions import (
+    LLMToolingError,
+    LLMToolingResponse,
+)
 
 
 class LLMClient:
@@ -82,6 +85,6 @@ class LLMClient:
             return command_calls
         
         elif response.text:
-            raise LLMToolingError(response.text)
+            raise LLMToolingResponse(response.text)
             
         raise LLMToolingError("Desculpe, a IA não conseguiu processar sua solicitação.")
