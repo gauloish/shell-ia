@@ -17,6 +17,8 @@ from shell_ia.core.exceptions import (
     HostWithoutResponseError,
 )
 
+TIMEOUT = 30
+
 
 class TestConnectivityCommand(SafeCommand):
     """Implementa o comando 'ping' do POSIX.
@@ -48,7 +50,7 @@ class TestConnectivityCommand(SafeCommand):
             cmd = ["ping", "-c", str(count), host]
         
         try:
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=5, check=False)
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT, check=False)
             buffer = OutputBuffer()
             
             if result.returncode != 0:
