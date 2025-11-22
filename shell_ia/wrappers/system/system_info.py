@@ -1,6 +1,7 @@
 import platform
 import psutil
 
+from rich import box
 from rich.console import Console
 from rich.table import Table
 
@@ -26,11 +27,18 @@ class SystemInfoCommand(SafeCommand):
             state (ShellState): Variável que gerencia o estado interno do shell.
             console (Console): Console que irá imprimir as saídas do comando.
         """
-        table = Table(title="INFORMAÇÕES DO SISTEMA", show_header=False, border_style="bold green")
-        table.add_column("Chave", style="bold yellow")
+        table = Table(
+            title="Informações do Sistema",
+            title_style="white",
+            show_header=True,
+            border_style="bright_black",
+            box=box.ROUNDED
+        )
+
+        table.add_column("Característica", style="bold cyan")
         table.add_column("Valor", style="white")
 
-        table.add_row("SO Principal", platform.system())
+        table.add_row("Sistema Operacional", platform.system())
         table.add_row("Versão do Kernel", platform.release())
         table.add_row("Arquitetura", platform.machine())
         table.add_row("Nome do Host", platform.node())

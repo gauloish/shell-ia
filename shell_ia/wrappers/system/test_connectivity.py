@@ -14,6 +14,7 @@ from shell_ia.utils.format import (
 from shell_ia.core.exceptions import (
     ShellIAError,
     TimeoutExpiredError,
+    HostWithoutResponseError,
 )
 
 
@@ -50,30 +51,28 @@ class TestConnectivityCommand(SafeCommand):
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=5, check=False)
             buffer = OutputBuffer()
             
-            if result.returncode == 0:
-                title = "{}: {} {} {}".format(
+            if result.returncode != 0:
+                raise HostWithoutResponseError().format(
+                    style_text(host, "cyan"),
+                )
+
+            buffer.insert(format_response(
+                title="{}: {} \"{}\" {}".format(
                     style_text("SUCESSO", "bold green"),
                     style_text("O host", "white"),
                     style_text(host, "cyan"),
                     style_text("está acessível.", "white")
-                )
-            else:
-                title = "{}: {} {} {}".format(
-                    style_text("FALHA", "bold red"),
-                    style_text("O host", "white"),
-                    style_text(host, "cyan"),
-                    style_text("não respondeu.", "white")
-                )
-
-            buffer.insert(format_response(
-                title=title,
-                message=result.stdout
+                ),
+                message=result.stdout.strip()
             ))
                 
             buffer.print(state, console)
             
         except subprocess.TimeoutExpired:
             raise TimeoutExpiredError().format("5 segundos")
+        
+        except HostWithoutResponseError as e:
+            raise e
 
         except Exception:
             raise ShellIAError("Falha ao testar a conectividade do host {}").format(

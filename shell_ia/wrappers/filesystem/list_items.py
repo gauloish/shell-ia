@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from multiprocessing.managers import DictProxy
 from multiprocessing import Manager, cpu_count
 
+from rich import box
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
@@ -179,7 +180,8 @@ class ListItemsCommand(SafeCommand):
             title=style_texts(("Detalhes de ", "white"), style_path(path)),
             title_style="white",
             show_header=True,
-            border_style="bright_black"
+            border_style="bright_black",
+            box=box.ROUNDED
         )
 
         table.add_column("Nome", header_style="bold white", style="white", no_wrap=True)
