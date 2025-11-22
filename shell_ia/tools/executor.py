@@ -47,6 +47,9 @@ class CommandExecutor:
             user_input (str): Entrada do usuário.
         """
 
+        if user_input.strip() == "":
+            return
+
         result = self.check_command(user_input)
         command_calls = []
         run_llm = False
