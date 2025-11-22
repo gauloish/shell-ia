@@ -1,3 +1,6 @@
+from typing import List, Dict
+
+from shell_ia.core.command import BaseCommand
 from shell_ia.wrappers import (
     ListItemsCommand,
     RemoveItemCommand,
@@ -20,7 +23,7 @@ from shell_ia.wrappers import (
 )
 
 
-COMMAND_REGISTRY = [
+COMMAND_REGISTRY: List[BaseCommand] = [
     # Comandos do "filesystem/"
     ListItemsCommand(),
     RemoveItemCommand(),
@@ -52,4 +55,4 @@ COMMAND_REGISTRY = [
     ExitTerminalCommand(),
 ]
 
-COMMAND_MAP = {cmd.name: cmd for cmd in COMMAND_REGISTRY}
+COMMAND_MAP: Dict[str, BaseCommand] = {cmd.name: cmd for cmd in COMMAND_REGISTRY}

@@ -24,7 +24,7 @@ class BaseCommand:
         """
         raise NotImplementedError
 
-    def get_tool_schema(self) -> dict:
+    def get_tool_schema(self) -> Dict[str, Any]:
         """Gera automaticamente o JSON Schema para o LLM lendo a assinatura do
         método e a docstring do método 'execute()'.
 
@@ -97,8 +97,8 @@ class BaseCommand:
         """
         try:
             result = {
-                "name": self.name,
-                "args": vars(self.parser.parse_args(tokens)),
+                "command_name": self.name,
+                "arguments": vars(self.parser.parse_args(tokens)),
             }
 
         except Exception:
@@ -110,6 +110,9 @@ class BaseCommand:
         """Esse método deve ser sobrescrito pelas classes abaixo.
         """
         raise NotImplementedError
+
+    def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
+        return True
 
 
 class SafeCommand(BaseCommand):

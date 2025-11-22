@@ -8,6 +8,7 @@ from prompt_toolkit.styles import Style
 from shell_ia.state import ShellState
 from shell_ia.tools.validator import CommandValidator
 from shell_ia.tools.executor import CommandExecutor
+from shell_ia.tools.llm_client import LLMClient
 from shell_ia.core.exceptions import ShellExitError
 from shell_ia.utils.format import style_text
 
@@ -38,6 +39,7 @@ def start_loop(state: ShellState):
 
     validator = CommandValidator()
     executor = CommandExecutor()
+    llm_client = LLMClient()
 
     while True:
         try:
@@ -60,7 +62,7 @@ def start_loop(state: ShellState):
                 placeholder=placeholder
             )
 
-            executor.execute(state, console, validator, user_input)
+            executor.execute(state, console, validator, llm_client, user_input)
 
         except (ShellExitError, KeyboardInterrupt, EOFError):
             break
