@@ -12,7 +12,7 @@ from shell_ia.wrappers import (
     FindTextCommand,
     FindItemsCommand,
     ListProcessesCommand,
-    StopProcessCommand,
+    # StopProcessCommand,
     SystemInfoCommand,
     TestConnectivityCommand,
     ClearTerminalCommand,
