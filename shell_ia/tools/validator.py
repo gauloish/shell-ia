@@ -1,3 +1,5 @@
+from typing import Any
+
 from rich.console import Console
 from prompt_toolkit import PromptSession
 from prompt_toolkit.formatted_text import FormattedText
@@ -20,7 +22,7 @@ class CommandValidator:
             })
         )
     
-    def validate(self, console: Console, question: str) -> bool:
+    def validate(self, console: Console, question: str, extra_content: Any = None) -> bool:
         """Valida a entrada do usuário.
 
         Args:
@@ -48,6 +50,9 @@ class CommandValidator:
         ])
 
         console.print(message, style="white")
+
+        if extra_content:
+            console.print("", extra_content, "")
 
         while True:
             user_input = self.session.prompt(
