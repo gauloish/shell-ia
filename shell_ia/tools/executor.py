@@ -2,15 +2,20 @@ from typing import Dict, Union, Any
 from rich.console import Console
 
 from shell_ia.state import ShellState
-from shell_ia.utils.format import print_error
+from shell_ia.utils.format import (
+    style_text,
+    print_response,
+    print_error,
+)
 
 from .validator import CommandValidator
 from .parser import CommandParser
 from .llm_client import LLMClient
 from shell_ia.core.exceptions import (
     ShellIAError,
-    ShellExitError,
+    ShellExit,
     LLMToolingError,
+    LLMToolingResponse,
 )
 from shell_ia.core.registry import COMMAND_MAP
 
@@ -64,6 +69,15 @@ class CommandExecutor:
         if run_llm:
             try:
                 command_calls = llm_client.get_command_calls(user_input)
+            
+            except LLMToolingResponse as e:
+                console.print()
+                print_response(
+                    console,
+                    title=style_text("Resposta", "bold white"),
+                    message=e.message
+                )
+                state.set_output()
 
             except LLMToolingError as e:
                 print_error(console, e.message)
@@ -115,7 +129,7 @@ class CommandExecutor:
                 if should_execute:
                     command.execute(**arguments)
                 
-            except ShellExitError as e:
+            except ShellExit as e:
                 raise e
 
             except ShellIAError as e:
