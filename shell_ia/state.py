@@ -55,7 +55,7 @@ class ShellState:
 
             elif self.system == "Windows":
                 try:
-                    IsUserAnAdmin = ctypes.windll.shell32.IsUserAnAdmin
+                    IsUserAnAdmin = ctypes.windll.shell32.IsUserAnAdmin  # type: ignore
                     IsUserAnAdmin.restype = ctypes.c_bool
                     is_super_user = bool(IsUserAnAdmin())
                 except Exception:
