@@ -67,6 +67,7 @@ def start_loop(state: ShellState):
         except (ShellExit, KeyboardInterrupt, EOFError):
             break
 
+        # TODO: descomentar quando o shell estiver pronto.
         # except Exception:
         #     continue
 

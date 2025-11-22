@@ -93,7 +93,6 @@ class FindItemsCommand(SafeCommand):
 
                 results.append(result)
 
-            # TODO: tratar exceções mais específicas
             except Exception:
                 continue
 
