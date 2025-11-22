@@ -43,7 +43,7 @@ COMMAND_REGISTRY = [
 
     # Comandos de "system/"
     ListProcessesCommand(),
-    StopProcessCommand(),
+    # StopProcessCommand(),
     SystemInfoCommand(),
     TestConnectivityCommand(),
 
