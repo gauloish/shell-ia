@@ -10,6 +10,7 @@ from .llm_client import LLMClient
 from shell_ia.core.exceptions import (
     ShellIAError,
     ShellExitError,
+    LLMToolingError,
 )
 from shell_ia.core.registry import COMMAND_MAP
 
@@ -61,7 +62,12 @@ class CommandExecutor:
             run_llm = True
         
         if run_llm:
-            command_calls = llm_client.get_command_calls(user_input)
+            try:
+                command_calls = llm_client.get_command_calls(user_input)
+
+            except LLMToolingError as e:
+                print_error(console, e.message)
+                state.set_output()
 
         for command_call in command_calls:
             self.call_command(state, console, validator, command_call)
