@@ -11,6 +11,7 @@ EXPAND_PATH_DEFAULT_MESSAGE = "Não foi possível expandir o caminho {}"
 DIRECTORY_EXISTS_DEFAULT_MESSAGE = "O diretório {} já existe"
 PROCESS_NOT_FOUND_DEFAULT_MESSAGE = "Processo com PID \"{}\" não encontrado"
 TIMEOUT_EXPIRED_DEFAULT_MESSAGE = "Tempo de espera de {} expirou"
+HOST_WITHOUT_RESPONSE_DEFAULT_MESSAGE = "O host \"{}\" não respondeu"
 
 
 class ShellIAError(Exception):
@@ -19,7 +20,7 @@ class ShellIAError(Exception):
         self.message = message
 
     def format(self, *args, **kwargs):
-        self.message = self.message.format()
+        self.message = self.message.format(*args, **kwargs)
         return self
 
 
@@ -86,5 +87,10 @@ class ProcessNotFoundError(ShellIAError):
 
 
 class TimeoutExpiredError(ShellIAError):
-    def __init__(self, message: str = PROCESS_NOT_FOUND_DEFAULT_MESSAGE):
+    def __init__(self, message: str = TIMEOUT_EXPIRED_DEFAULT_MESSAGE):
+        super().__init__(message)
+
+
+class HostWithoutResponseError(ShellIAError):
+    def __init__(self, message: str = HOST_WITHOUT_RESPONSE_DEFAULT_MESSAGE):
         super().__init__(message)
