@@ -11,7 +11,7 @@
 ## Apresentações
 1. [Introdução](https://www.canva.com/design/DAG2jAl5vCY/4cS_l3-x-40Vt-YlIEJh9g/edit) <br>
 2. [Implementação](https://www.canva.com/design/DAG4iYxzBd4/Ii-Q-bStM-yq6PnrWy48og/view?utm_content=DAG4iYxzBd4&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hea6cff1a8b) <br>
-3. Link to your presentation (google slides, canva, etc.) <br>
+3. [Resultado Final](https://www.canva.com/design/DAG4iYxzBd4/ZABarRcIGSXaJ2JdaxAUbg/edit?utm_content=DAG4iYxzBd4&utm_campaign=designshare&utm_medium=link2&utm_source=sharebutton) <br>
 
 ## Resumo
 O **shell.ia** é um shell com IA integrada que oferece um ambiente sandbox para manipular a API do sistema operacional de forma fácil e segura. Seu diferencial é permitir que o usuário descreva operações de um shell em linguagem natural, sem a necessidade de dominar a sintaxe de um shell tradicional.
@@ -33,6 +33,8 @@ O **shell.ia** torna a interação com terminais mais acessível e natural, expa
 - **Objetivos do projeto:** Ao realizar este projeto, queremos consolidar nosso entendimento sobre os fundamentos de sistemas operacionais — como processos, threads, gerenciamento de memória, sistemas de arquivos e chamadas de sistema — enquanto aplicamos tais conceitos ao ambiente shell, explorando como o sistema operacional interpreta, agenda, executa e gerencia comandos; além disso, queremos aprimorar nossas habilidades práticas em interagir com o kernel e o usuário (por meio de chamadas ao sistema, abstracções de shell, permissões de acesso) e desenvolver a capacidade de diagnosticar e otimizar execuções, garantindo que o shell-IA se integre de modo seguro e eficiente ao ambiente de sistema.
 
 ## Métodos
+
+[...] Algum texto pra encher linguiça
 
 ### Comandos
 Abaixo temos uma tabela resumindo os comandos implementados que estão disponíveis para uso do usuários, seja com o uso direto dos comandos ou com o uso indireto a partir da IA.
@@ -61,7 +63,7 @@ Abaixo temos uma tabela resumindo os comandos implementados que estão disponív
 
 ### Políticas de Segurança
 
-[...]
+[...] Descrever as políticas de segurança.
 
 ### Fluxograma
 
@@ -107,15 +109,13 @@ flowchart LR
 ```
 
 ## Resultados
-- Plots
-- Tables
-- Multimedia (video, images, audio)
+[...] Um video de exemplo e talvez algumas imagens.
 
 ## Discussão
-Against the literature used in the Introduction Section!
+[...] Não faço ideia do que botar aqui.
 
 ## Conclusão
-To what extent was/were the goal(s) achieved?
+[...] Conclusões finais do projeto.
 
 ## Referências
-Accepted standards: ABNT, IEEE
+[...] As referências do projeto (ABNT, IEEE)
