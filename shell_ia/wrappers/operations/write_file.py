@@ -1,4 +1,7 @@
 from rich.console import Console
+from rich.syntax import Syntax
+from rich.table import Table
+from rich.panel import Panel
 
 from shell_ia.state import ShellState
 from shell_ia.core.command import NotSafeCommand
@@ -99,17 +102,50 @@ class WriteFileCommand(NotSafeCommand):
         console: Console = kwargs["console"]
 
         path: str = kwargs["path"]
+        content: str = kwargs["content"]
         append: bool = kwargs.get("append", False)
         
         try:
             resolved_path = state.resolve_path(path)
         except Exception:
             resolved_path = path
+
+        lexer = Syntax.guess_lexer(str(resolved_path), code=content)
         
-        # TODO: adicionar o conteúdo do arquivo no texto de validação
+        syntax = Syntax(
+            code=content,
+            lexer=lexer,
+            line_numbers=True,
+            word_wrap=True,
+            indent_guides=True,
+            theme="ansi_dark",
+        )
+
+        grid = Table.grid(expand=False)
+
+        grid.add_column()
+        grid.add_row(syntax)
+
+        operation = "anexado" if append else "sobrescrito"
+
+        title = "{} {}".format(
+            style_text(f"Conteúdo que será {operation} em", "white"),
+            style_path(resolved_path)
+        )
+        
+        panel = Panel(
+            grid,
+            title=title,
+            title_align="left",
+            border_style="bright_black",
+            expand=False,
+        )
+
+        operation = "anexar" if append else "sobrescrever"
+        
         question = "Você tem certeza de que deseja {} conteúdo em {}?".format(
-            "anexar" if append else "sobrescrever",
+            operation,
             style_path(resolved_path)
         )
 
-        return validator.validate(console, question)
+        return validator.validate(console, question, panel)
