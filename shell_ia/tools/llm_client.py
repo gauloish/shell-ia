@@ -10,6 +10,8 @@ from shell_ia.core.exceptions import LLMToolingError
 
 class LLMClient:
     def __init__(self):
+        """Cria o cliente LLM e a lista de tool schemas do shell.
+        """
         self.tools: List[Dict[str, Any]] = []
 
         for _, command in COMMAND_MAP.items():
@@ -23,6 +25,20 @@ class LLMClient:
             pass
 
     def get_command_calls(self, user_input: str) -> List[Dict[str, Any]]:
+        """Gera a lista de chamadas a partir da entrada do usuário.
+
+        Args:
+            user_input (str): Entrada do usuário.
+
+        Raises:
+            LLMToolingError: Lançada caso ocorra algum erro na geração da resposta do LLM.
+            LLMToolingError: Lançada caso ocorra algum erro de rede/conexão.
+            LLMToolingError: Lançada caso o LLM não consiga gerar a lista de chamadas de comandos.
+            LLMToolingError: Lançada caso o LLM não consiga processar a requisição.
+
+        Returns:
+            List[Dict[str, Any]]: Lista de chamadas de comandos do shell.
+        """
         if not self.client:
             return []
 

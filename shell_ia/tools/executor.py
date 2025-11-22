@@ -81,7 +81,18 @@ class CommandExecutor:
                      console: Console,
                      validator: CommandValidator,
                      command_call: Dict[str, Any]):
-        
+        """Faz a chamada dos comandos e trata quaisquer erros lançados.
+
+        Args:
+            state (ShellState): Variável que gerencia o estado interno do shell.
+            console (Console): Console que irá imprimir as saídas dos comandos.
+            validator (CommandValidator): Objeto que irá validar as entradas do usuário.
+            command_call (Dict[str, Any]): Variável com as informações para as chamadas
+                dos comandos do shell.
+
+        Raises:
+            e: Lançada quando o usuário deseja fechar o shell.
+        """
         command_name = command_call.get("command_name", "")
         arguments = command_call.get("arguments")
 
