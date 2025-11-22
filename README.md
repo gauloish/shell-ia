@@ -118,4 +118,4 @@ flowchart LR
 [...] Conclusões finais do projeto.
 
 ## Referências
-[...] As referências do projeto (ABNT, IEEE)
+[...] As referências do projeto (ABNT, IEEE).
