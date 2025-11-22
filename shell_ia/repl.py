@@ -67,4 +67,7 @@ def start_loop(state: ShellState):
         except (ShellExitError, KeyboardInterrupt, EOFError):
             break
 
+        except Exception:
+            continue
+
     console.print(style_text("\nSaindo...", "bold yellow"))
