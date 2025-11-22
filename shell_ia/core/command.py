@@ -67,15 +67,12 @@ class BaseCommand:
                 required_params.append(name)
 
         tool_schema = {
-            "type": "function",
-            "function": {
-                "name": self.name,
-                "description": parsed_docstring.description,
-                "parameters": {
-                    "type": "object",
-                    "properties": parameters_schema,
-                    "required": required_params
-                }
+            "name": self.name,
+            "description": parsed_docstring.description,
+            "parameters": {
+                "type": "object",
+                "properties": parameters_schema,
+                "required": required_params
             }
         }
 
