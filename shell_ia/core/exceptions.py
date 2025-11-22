@@ -12,6 +12,7 @@ DIRECTORY_EXISTS_DEFAULT_MESSAGE = "O diretório {} já existe"
 PROCESS_NOT_FOUND_DEFAULT_MESSAGE = "Processo com PID \"{}\" não encontrado"
 TIMEOUT_EXPIRED_DEFAULT_MESSAGE = "Tempo de espera de {} expirou"
 HOST_WITHOUT_RESPONSE_DEFAULT_MESSAGE = "O host \"{}\" não respondeu"
+LLM_TOOLING_DEFAULT_MESSAGE = "Cliente Gemini não inicializado. Chave API ausente ou inválida"
 
 
 class ShellIAError(Exception):
@@ -37,6 +38,11 @@ class SystemSupportError(ShellIAError):
 
 class ShellCLIError(ShellIAError):
     def __init__(self, message: str = SHELL_CLI_DEFAULT_MESSAGE):
+        super().__init__(message)
+
+
+class LLMToolingError(ShellIAError):
+    def __init__(self, message: str = LLM_TOOLING_DEFAULT_MESSAGE):
         super().__init__(message)
 
 
