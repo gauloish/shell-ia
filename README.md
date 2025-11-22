@@ -106,16 +106,16 @@ flowchart LR
     n11@{ shape: rect}
 ```
 
-## Results
+## Resultados
 - Plots
 - Tables
 - Multimedia (video, images, audio)
 
-## Discussion
+## Discussão
 Against the literature used in the Introduction Section!
 
-## Conclusion
+## Conclusão
 To what extent was/were the goal(s) achieved?
 
-## References
+## Referências
 Accepted standards: ABNT, IEEE
