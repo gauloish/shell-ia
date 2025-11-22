@@ -30,6 +30,15 @@ class ExitTerminalCommand(NotSafeCommand):
         raise ShellExitError()
     
     def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
+        """Valida com o usuário os argumentos do comando 'clear'.
+
+        Args:
+            validator (CommandValidator): Validador do comando.
+
+        Returns:
+            bool: Se True, então o usuário confirma os argumentos do comando.
+                Se False, o usuário não confirma.
+        """
         console: Console = kwargs["console"]
         question = "Você tem certeza de que deseja encerrar essa sessão do shell?"
 
