@@ -118,4 +118,12 @@ flowchart LR
 [...] Conclusões finais do projeto.
 
 ## Referências
-[...] As referências do projeto (ABNT, IEEE).
+IBIGIO. shell-ai. [S.l.], [s.d.]. Disponível em: https://github.com/ibigio/shell-ai. Acesso em: 23 nov. 2025.
+
+LAMERS, Rick. shell-ai. [S.l.], [s.d.]. Disponível em: https://github.com/ricklamers/shell-ai. Acesso em: 23 nov. 2025.
+
+MICROSOFT. Codex-CLI. [S.l.], [s.d.]. Disponível em: https://github.com/microsoft/Codex-CLI. Acesso em: 23 nov. 2025.
+
+THER1D. shell_gpt. [S.l.], [s.d.]. Disponível em: https://github.com/TheR1D/shell_gpt. Acesso em: 23 nov. 2025.
+
+THESECMASTER. Bring AI on Your Terminal: Learn How to Integrate Your Terminal with AI Using Shell-GPT. Medium, 2023. Disponível em: https://medium.com/thesecmaster/bring-ai-on-your-terminal-learn-how-to-integrate-your-terminal-with-ai-using-shell-gpt-daf5194a914a. Acesso em: 23 nov. 2025.
