@@ -10,7 +10,7 @@
 
 ## Apresentações
 1. [Introdução](https://www.canva.com/design/DAG2jAl5vCY/4cS_l3-x-40Vt-YlIEJh9g/edit) <br>
-2. [Implementação](https://www.canva.com/design/DAG4iYxzBd4/Ii-Q-bStM-yq6PnrWy48og/view?utm_content=DAG4iYxzBd4&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hea6cff1a8b) <br>
+2. [Implementação](https://www.canva.com/design/DAG5rjoxN20/jBrdojM-09R-68oZs4OvYQ/view?utm_content=DAG5rjoxN20&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h75553d533b) <br>
 3. [Resultado Final](https://www.canva.com/design/DAG4iYxzBd4/ZABarRcIGSXaJ2JdaxAUbg/edit?utm_content=DAG4iYxzBd4&utm_campaign=designshare&utm_medium=link2&utm_source=sharebutton) <br>
 
 ## Resumo
