@@ -115,7 +115,11 @@ flowchart LR
 [...] Não faço ideia do que botar aqui.
 
 ## Conclusão
-[...] Conclusões finais do projeto.
+  O projeto alcançou seu propósito principal ao oferecer um shell com IA que torna a interação com o terminal mais acessível e compreensível. A implementação mostrou que é possível interpretar comandos em linguagem natural, mapear ações para operações do sistema e executar essas operações dentro de um ambiente controlado, mantendo previsibilidade e segurança.
+
+  Além do aspecto funcional, o trabalho serviu para integrar conceitos de sistemas operacionais com prática aplicada, explicitando como comandos, permissões e logs se articulam em um ambiente real. Embora o sistema ainda não substitua a complexidade de um terminal tradicional, ele cumpre bem a proposta de aproximar o usuário do ambiente de linha de comando de forma mais intuitiva. A organização clara entre interface, módulos internos e wrappers ajuda a entender como cada parte contribui para uma execução segura e controlada. 
+  
+  Em suma, o **Shell.IA** demonstrou ser uma solução viável para reduzir barreiras de uso do shell, ao mesmo tempo em que fornece uma base clara para quem deseja entender melhor o funcionamento do sistema operacional.
 
 ## Referências
 IBIGIO. shell-ai. [S.l.], [s.d.]. Disponível em: https://github.com/ibigio/shell-ai. Acesso em: 23 nov. 2025.
