@@ -109,7 +109,19 @@ flowchart LR
 ```
 
 ## Resultados
-[...] Um video de exemplo e talvez algumas imagens.
+Os resultados obtidos demonstram a viabilidade do **shell.ia** como uma interface intermediária eficaz entre o usuário e o kernel. Realizamos baterias de testes focadas em três cenários principais: navegação e manipulação de arquivos, gerenciamento de processos e a eficácia das políticas de segurança.
+
+### Tradução de Intenção e Manipulação de Arquivos
+Nos testes de usabilidade, o modelo foi capaz de identificar corretamente a intenção do usuário e mapeá-la para as funções da API interna. Comandos vagos foram interpretados com sucesso utilizando o contexto do diretório atual.
+
+- **Cenário de Teste:** O usuário solicitou: *"Crie uma pasta chamada 'Projetos' e coloque um arquivo de texto dentro dela avisando que hoje é o prazo final."*
+- **Ação do Sistema:** O *parser* identificou duas ações sequenciais:
+  1.  Executou `create_directory("Projetos")`.
+  2.  Executou `create_file("Projetos/aviso.txt", "Hoje é o prazo final")`.
+- **Resultado:** A estrutura de arquivos foi criada sem erros de sintaxe, demonstrando a capacidade de encadeamento lógico de operações de escrita.
+
+### Atuação do Sandbox e Segurança
+Um dos requisitos críticos era impedir a execução automática de comandos destrutivos. Os testes confirmaram que operações classificadas como "Críticas" na tabela de métodos dispararam corretamente o gatilho de confirmação (*Human-in-the-Loop*).
 
 ## Discussão
 A análise do desenvolvimento e operação do **shell.ia** levanta pontos importantes sobre a interseção entre Sistemas Operacionais e Inteligência Artificial, conectando a teoria de processos e *syscalls* com a prática de design de software seguro.
