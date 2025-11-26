@@ -112,7 +112,15 @@ flowchart LR
 [...] Um video de exemplo e talvez algumas imagens.
 
 ## Discussão
-[...] Não faço ideia do que botar aqui.
+A análise do desenvolvimento e operação do **shell.ia** levanta pontos importantes sobre a interseção entre Sistemas Operacionais e Inteligência Artificial, conectando a teoria de processos e *syscalls* com a prática de design de software seguro.
+
+- **Abstração e Interpretação de Comandos:** Diferente de shells tradicionais (como Bash ou Zsh), que exigem sintaxe rígida, o **shell.ia** demonstrou que a camada de interpretação semântica (LLM) atua como um tradutor eficaz de *intenção* para *instrução*. A abordagem de mapear linguagem natural para funções "wrapper" específicas (ex: `list_items` em vez de chamar o binário `ls` diretamente) provou ser vantajosa para garantir a consistência dos dados e eliminar erros de sintaxe, embora exija tratamento robusto para ambiguidades na linguagem natural.
+
+- **Arquitetura de Segurança e Sandbox:** A principal distinção deste projeto em relação a ferramentas de mercado que rodam nativamente é a sua arquitetura de **Sandbox**. Ao restringir a IA a uma lista de permissões (*allowlist*) de funções pré-definidas (ver Tabela de Comandos), mitigamos riscos de alucinação da IA que poderiam levar à perda de dados. O fluxo de validação para comandos críticos (escrita ou deleção), conforme ilustrado no fluxograma, cria um sistema *human-in-the-loop* essencial, onde a automação não se sobrepõe à segurança do sistema de arquivos.
+
+- **Desempenho e Latência:** Uma limitação observada na discussão técnica é a latência. Enquanto uma chamada de sistema (*syscall*) tradicional ocorre na ordem de microssegundos, a interpretação da intenção via IA introduz um atraso perceptível de processamento. Isso torna o **shell.ia** ideal para acessibilidade e tarefas complexas de manipulação, mas menos eficiente para *power users* que necessitam de execução em tempo real ou scripts de alta performance.
+
+- **Perspectiva Educacional e de SO:** A implementação dos comandos permitiu visualizar na prática a diferença entre operações que alteram o estado do processo (como `change_directory`, que altera o CWD do processo pai/sandbox) e operações que criam processos filhos ou threads. A necessidade de gerenciar o contexto da sessão reforçou a importância do gerenciamento de estado e memória em interfaces de linha de comando, validando os objetivos de aprendizado sobre a interação entre usuário e Kernel.
 
 ## Conclusão
   O projeto alcançou seu propósito principal ao oferecer um shell com IA que torna a interação com o terminal mais acessível e compreensível. A implementação mostrou que é possível interpretar comandos em linguagem natural, mapear ações para operações do sistema e executar essas operações dentro de um ambiente controlado, mantendo previsibilidade e segurança.
