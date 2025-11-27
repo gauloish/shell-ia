@@ -1,3 +1,9 @@
+import sys
+import os
+import subprocess
+
+from dotenv import load_dotenv
+
 from rich.console import Console
 from prompt_toolkit import PromptSession
 from prompt_toolkit.formatted_text import FormattedText
@@ -10,13 +16,48 @@ from shell_ia.tools.validator import CommandValidator
 from shell_ia.tools.executor import CommandExecutor
 from shell_ia.tools.llm_client import LLMClient
 from shell_ia.core.exceptions import ShellExit
-from shell_ia.utils.format import style_text
+from shell_ia.utils.format import (
+    style_text,
+    print_error,
+)
+
+
+def check_requirements(state: ShellState, console: Console):
+    """Faz a verificação dos requisitos mínimos de execução."""
+    load_dotenv()
+
+    if not os.getenv("GEMINI_API_KEY"):
+        print_error(
+            console,
+            message="Você precisa definir uma chave GEMINI_API_KEY para executar o Shell-IA!!!"
+        )
+        sys.exit(0)
+
+    version = (
+        sys.version_info.major,
+        sys.version_info.minor,
+    )
+
+    if version != (3, 13):
+        print_error(
+            console,
+            message="A versão 3.13 do Python é necessário para executar o Shell-IA!!!"
+        )
+        sys.exit(0)
+    
+    if state.system == "Windows":
+        subprocess.run("cls", shell=True)
+        
+    elif state.system in ("Linux", "Darwin"):
+        subprocess.run(["clear"])
 
 
 def start_loop(state: ShellState):
     """Inicia o loop principal do REPL."""
 
     console = Console()
+    check_requirements(state, console)
+
     console.print(style_text("Bem-vindo ao Shell-IA!!!\n", "bold green"))
 
     history_file_path = state.home / ".shell_ia_history"
