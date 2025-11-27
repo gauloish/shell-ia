@@ -5,6 +5,7 @@ from shell_ia.tools.parser import CommandParser
 from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.utils.format import (
     style_path,
+    style_text,
     format_response,
 )
 from shell_ia.state import ShellState
@@ -31,7 +32,7 @@ class GetCurrentDirectoryCommand(SafeCommand):
         buffer = OutputBuffer()
 
         buffer.insert(format_response(
-            title="Diretório de Trabalho Atual",
+            title=style_text("Diretório de Trabalho Atual", "bold white"),
             message=style_path(cwd)
         ))
 
