@@ -32,13 +32,68 @@ O **shell.ia** torna a interação com terminais mais acessível e natural, expa
   - https://medium.com/thesecmaster/bring-ai-on-your-terminal-learn-how-to-integrate-your-terminal-with-ai-using-shell-gpt-daf5194a914a#d3c3
 - **Objetivos do projeto:** Ao realizar este projeto, queremos consolidar nosso entendimento sobre os fundamentos de sistemas operacionais — como processos, threads, gerenciamento de memória, sistemas de arquivos e chamadas de sistema — enquanto aplicamos tais conceitos ao ambiente shell, explorando como o sistema operacional interpreta, agenda, executa e gerencia comandos; além disso, queremos aprimorar nossas habilidades práticas em interagir com o kernel e o usuário (por meio de chamadas ao sistema, abstracções de shell, permissões de acesso) e desenvolver a capacidade de diagnosticar e otimizar execuções, garantindo que o shell-IA se integre de modo seguro e eficiente ao ambiente de sistema.
 
-## Métodos
+## Metodologia
 
-[...] Algum texto pra encher linguiça
+O **Shell-IA** é um shell com inteligência artificial integrada cuja arquitetura foi desenvolvida sob o princípio de **Segurança por Design**. Ele utiliza a tecnologia de **Function Calling (Chamada de Função)** do Google Gemini para traduzir a intenção do usuário em comandos executáveis, eliminando a complexidade da sintaxe CLI. O sistema opera em um **Sandbox de Aplicação**, garantindo que todas as operações críticas sejam isoladas e restritas ao diretório de trabalho do usuário (`$HOME`). O desenvolvimento segue o **Princípio da Responsabilidade Única (SRP)** e utiliza padrões de design robustos como o **Padrão de Comando**.
 
-### Comandos
+### Design do Software
+
+O projeto adota uma arquitetura limpa, separando a preocupação de UI, Controle e Lógica de Negócio:
+
+* **Padrão de Comando:** Implementado via a classe `BaseCommand`. Cada funcionalidade do shell (ex: `ListItemsCommand`, `RemoveItemCommand`) herda dessa base e implementa seu método `execute(state, console, **args)`.
+* **Injeção de Dependência:** O `core/executor.py` injeta as dependências críticas (`ShellState` e `Console`) nos métodos `execute` dos wrappers, tornando o código de comando puro e facilmente testável.
+* **TUI e UX:** O `prompt_toolkit` gerencia a entrada responsiva (histórico, multi-linha), e o `rich` gerencia toda a formatação de saída (tabelas, sintaxe destacada, cores).
+
+### Fluxo de Execução
+
+O `core/executor.py` é o **despachante central**, garantindo que o ciclo de comando seja validado antes da execução de I/O.
+
+O `executor` recebe o `payload` estruturado do LLM (após a tradução do prompt), verifica a `function_name` no **Allow-List** (registro de comandos) e, em seguida, executa o wrapper correspondente. Todas as exceções geradas pelo wrapper são capturadas pelo Executor e tratadas de forma amigável ao usuário.
+
+Caso ocorram erros durante a execução de um comando, o `executor` imprime a mensagem formatada do erro para o usuário. Caso a operação ocorra com sucesso, a mensagem do resultado é impressa de maneira formatada ao usuário.
+
+
+```mermaid
+---
+config:
+  theme: redux
+  layout: dagre
+  look: neo
+---
+flowchart LR
+    n1(["INÍCIO: Loop REPL"]) --> n2["INPUT"]
+    n2 --> n3["PARSER: É um Comando Puro?"]
+    n3 -- Não --> n4["LLM: Traduzir Intenção"]
+    n4 -- JSON --> n5["EXECUTOR"]
+    n3 -- Sim --> n5
+    n6["VALIDAÇÂO: O Usuário Confirma a Execução?"] -- Não --> n5
+    n5 -- Comando Não Seguro --> n6
+    n6 -- SIm --> n7["WRAPPER"]
+    n5 -- Comando Seguro --> n7
+    n5 -- Sem Comandos a Processar --> n1
+    n7 --> n8["SEGURANÇA: Execução Dentro do Escopo Permitido?"]
+    n8 -- Sim --> n10["EXECUÇÃO"]
+    n10 -- Falha --> n9["ERRO"]
+    n8 -- Não --> n9
+    n9 --> n11["OUTPUT"]
+    n11 -- Processa o Próximo Comando --> n5
+    n10 -- Sucesso --> n11
+
+    n2@{ shape: rect}
+    n3@{ shape: diam}
+    n4@{ shape: rect}
+    n5@{ shape: rect}
+    n6@{ shape: diam}
+    n7@{ shape: rect}
+    n8@{ shape: diam}
+    n10@{ shape: rect}
+    n9@{ shape: rect}
+    n11@{ shape: rect}
+```
+
+### Comandos Implementados
+
 Abaixo temos uma tabela resumindo os comandos implementados que estão disponíveis para uso do usuários, seja com o uso direto dos comandos ou com o uso indireto a partir da IA.
-
 
 | Comando (Nome do Wrapper) | Alias Comum | Categoria | Tipo de Operação |
 | :---: | :---: | :--- | :--- |
@@ -63,49 +118,92 @@ Abaixo temos uma tabela resumindo os comandos implementados que estão disponív
 
 ### Políticas de Segurança
 
-[...] Descrever as políticas de segurança.
+A segurança do Shell-IA é imposta em quatro camadas de proteção que impedem o escalonamento de privilégios e o dano acidental ao sistema.
 
-### Fluxograma
+#### Bloqueio de Execução de Superusuário
 
-Abaixo temos o fluxograma do Shell-IA, detalhando sua implementação e o fluxo de execução.
+O shell não pode ser executado com privilégios de `root` ou `Administrador`, eliminando o risco de operações críticas serem executadas com permissão irrestrita.
 
+* **Implementação:** No `__main__.py`, a função de verificação utiliza `os.getuid() == 0` (POSIX) ou a chamada da API nativa do Windows `ctypes.windll.shell32.IsUserAnAdmin()` (para Windows) para abortar a execução com um `sys.exit(1)` se privilégios elevados forem detectados.
 
-```mermaid
----
-config:
-  theme: redux
-  layout: dagre
-  look: neo
----
-flowchart LR
-    n1(["INÍCIO: Loop REPL"]) --> n2["INPUT"]
-    n2 --> n3["PARSER: É um Comando Puro?"]
-    n3 -- Não --> n4["LLM: Traduzir Intenção"]
-    n4 --> n5["EXECUTOR"]
-    n3 -- Sim --> n5
-    n6["VALIDAÇÂO: O Usuário Confirma a Execução?"] -- Não --> n5
-    n5 -- Comando Não Seguro --> n6
-    n6 -- SIm --> n7["WRAPPER"]
-    n5 -- Comando Seguro --> n7
-    n5 -- Sem Comandos a Processar --> n1
-    n7 --> n8["SEGURANÇA: Execução Dentro do Escopo Permitido?"]
-    n8 -- Sim --> n10["EXECUÇÃO"]
-    n10 -- Falha --> n9["ERRO"]
-    n8 -- Não --> n9
-    n9 --> n11["OUTPUT"]
-    n11 -- Processa o Próximo COmando --> n5
-    n10 -- Sucesso --> n11
+#### Restrição de Escopo (Ancoragem `$HOME`)
 
-    n2@{ shape: rect}
-    n3@{ shape: diam}
-    n4@{ shape: rect}
-    n5@{ shape: rect}
-    n6@{ shape: diam}
-    n7@{ shape: rect}
-    n8@{ shape: diam}
-    n10@{ shape: rect}
-    n9@{ shape: rect}
-    n11@{ shape: rect}
+Comandos marcados como críticos (aqueles que herdam da classe `NotSafeCommand`, como `rm`, `cp`, `mv`, `mkdir`) são impedidos de realizar I/O fora do diretório `$HOME`.
+
+* **Método:** O `ShellState` armazena o ponto de ancoragem seguro `self.home` através de `Path.home().resolve()`.
+* **Checagem:** O método `state.check_path_scope(path)` verifica o escopo do caminho alvo. Se o caminho estiver dentro da `$HOME`, ele retorna `True`, caso contrário retorna `False`. Dessa forma os wrappers podem verificar o escopo da execução do comando e lançar uma exceção `PermissionDeniedError` impedindo a execução do comando, caso ele esteja fora do escopo seguro.
+
+#### Validação de Execução dos Comandos
+
+Comandos marcados como críticos (os que herdam de `NotSafeCommand`), sempre são validados pelo usuário antes de serem executados, para garantir a integridade da execução e impedir que o LLM execute código indesejado (como no caso em que ele alucina).
+
+* **Processo**: Quando o `executor` verifica que o comando a ser executado é crítico, ele pega os parâmetros de execução do comando e pergunta ao usuário se ele deseja executar o comando com aqueles parâmetros, a fim de evitar execuções críticas indesejadas.
+
+#### Prevenção de Injeção de Comandos
+
+A arquitetura de wrappers do projeto impede a Injeção de Comandos de duas maneiras:
+
+1.  O LLM retorna **JSON estruturado**, e não strings de shell executáveis.
+2.  Onde o `subprocess` é necessário (ex: `ping`), ele é **sempre** chamado com listas de argumentos (ex: `['ping', '-c', '4', host]`), o que garante que os argumentos maliciosos não sejam interpretados pelo shell do sistema (o equivalente a `shell=False`).
+
+### Implementação e Otimização
+
+#### Gerenciamento de Estado e Caminhos
+
+A classe `ShellState` é o coração da manipulação segura de caminhos:
+
+* O método `state.resolve_path(path)}` usa `pathlib.Path.expanduser()` e `resolve(strict=False)` para lidar com caminhos relativos, `.` , `..` e `~` de forma cross-platform e segura.
+* A navegação (`cd`) é gerenciada por `state.set_cwd()`, que chama `os.chdir()` para sincronizar o CWD do processo e atualizar o estado interno (`self.cwd`).
+
+#### Otimização de Desempenho (I/O Bound)
+
+Para o cálculo de tamanho de diretório (`get_directory_size`), que é limitado por I/O de disco, a otimização algorítmica foi implementada:
+
+* **Substituição da Recursão:** O algoritmo usa uma abordagem **iterativa** com uma fila explícita (`collections.deque`), implementando uma busca em largura nos subdiretórios, em vez de recursão. Isso elimina o *overhead* da chamada de função Python e o risco de `RecursionError` em árvores de diretório profundas.
+* **Otimização de I/O:** A função utiliza `os.scandir()` para obter metadados (como se é arquivo ou diretório) durante a varredura inicial do diretório, minimizando as chamadas lentas de `stat()` ao kernel, que é o principal gargalo de I/O.
+* **Paralelismo de Processos**: A função criar vários processos, um para cada subdiretório de primeiro nível, e calcula o tamanho desses subdiretórios de maneira paralela, economizando recursos de SO e aproveitando ao máximo o paralelismo.
+* **Custo Computacional:** A complexidade é $O(N)$ (linear ao número de arquivos), mas o tempo total $T$ é dominado pelo custo de acesso ao disco $C_{\text{I/O}}$:
+
+$$\text{T} \propto N \times C_{\text{I/O}}$$
+* **Otimização por Cache:** As chamadas para `get_directory_size` implementam uma cache que salva a resposta da chamada para uso posterior, economizando processamento em chamadas posteriores. A cache é limpa quando o diretório for modificado e quando o tempo de expiração da cache acabar, permitindo o recalculo dos valores atualizados.
+
+O uso de limites configuráveis ($\text{max\_files}$, $\text{max\_depth}$) atua como uma heurística de velocidade, garantindo que o tempo percebido pelo usuário não exceda o limite de usabilidade, mesmo em grandes sistemas de arquivos.
+
+### Modo de Execução
+
+Para executar o programa, é necessário ter o `Python 3.13` instalado em sua máquina. Primeiro vamos criar um ambiente virtual `Python`:
+
+```bash
+python3.13 -m venv .venv
+```
+
+Então, vamos ativar esse ambiente virtual:
+
+```bash
+# Linux/macOS
+source .venv/bin/activate
+
+# Windows
+.\.venv\Scripts\activate
+```
+
+Agora, vamos instalar os pacotes necessário:
+
+```bash
+pip install -r requirements.txt
+```
+
+Precisamos guardar a chave da api do Gemini (`GEMINI_API_KEY`) obtida em [aistudio.google](https://aistudio.google.com/) no arquivo `.env` (se ele não existir, você deve criá-lo):
+
+```sh
+# .env
+GEMINI_API_KEY=...
+```
+
+Por fim, basta executar o seguinte comando:
+
+```bash
+python3 -m shell_ia
 ```
 
 ## Resultados
@@ -117,11 +215,12 @@ Nos testes de usabilidade, o modelo foi capaz de identificar corretamente a inte
 - **Cenário de Teste:** O usuário solicitou: *"Crie uma pasta chamada 'Projetos' e coloque um arquivo de texto dentro dela avisando que hoje é o prazo final."*
 - **Ação do Sistema:** O *parser* identificou duas ações sequenciais:
   1.  Executou `create_directory("Projetos")`.
-  2.  Executou `create_file("Projetos/aviso.txt", "Hoje é o prazo final")`.
+  2.  Executou `create_file("Projetos/aviso.txt")`.
+  3.  Executou `write_file("Projetos/aviso.txt", "Hoje é o prazo final")`
 - **Resultado:** A estrutura de arquivos foi criada sem erros de sintaxe, demonstrando a capacidade de encadeamento lógico de operações de escrita.
 
 ### Atuação do Sandbox e Segurança
-Um dos requisitos críticos era impedir a execução automática de comandos destrutivos. Os testes confirmaram que operações classificadas como "Críticas" na tabela de métodos dispararam corretamente o gatilho de confirmação (*Human-in-the-Loop*).
+Um dos requisitos críticos era impedir a execução automática de comandos destrutivos. Os testes confirmaram que operações classificadas como "Críticas" na tabela de métodos dispararam corretamente o gatilho de validação do usuário (*Human-in-the-Loop*).
 
 ## Discussão
 A análise do desenvolvimento e operação do **shell.ia** levanta pontos importantes sobre a interseção entre Sistemas Operacionais e Inteligência Artificial, conectando a teoria de processos e *syscalls* com a prática de design de software seguro.
