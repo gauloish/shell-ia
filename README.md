@@ -167,7 +167,7 @@ Para o cálculo de tamanho de diretório (`get_directory_size`), que é limitado
 $$\text{T} \propto N \times C_{\text{I/O}}$$
 * **Otimização por Cache:** As chamadas para `get_directory_size` implementam uma cache que salva a resposta da chamada para uso posterior, economizando processamento em chamadas posteriores. A cache é limpa quando o diretório for modificado e quando o tempo de expiração da cache acabar, permitindo o recalculo dos valores atualizados.
 
-O uso de limites configuráveis ($\text{max\_files}$, $\text{max\_depth}$) atua como uma heurística de velocidade, garantindo que o tempo percebido pelo usuário não exceda o limite de usabilidade, mesmo em grandes sistemas de arquivos.
+O uso de limites configuráveis ($\text{max\\_files}$, $\text{max\\_depth}$) atua como uma heurística de velocidade, garantindo que o tempo percebido pelo usuário não exceda o limite de usabilidade, mesmo em grandes sistemas de arquivos.
 
 ### Modo de Execução
 
