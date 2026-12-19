@@ -1,3 +1,22 @@
-__pycache__
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# Ambientes virtuais
+.venv/
 .venv*/
+
+# Variáveis de ambiente
 .env
+.env.*
+!.env.example
+
+# Ferramentas de qualidade e testes
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

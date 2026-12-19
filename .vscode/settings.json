@@ -1,10 +1,17 @@
 {
-    "flake8.args": [
-        "--ignore=E501,W293",
-    ],
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.fixAll.ruff": "explicit",
+            "source.organizeImports.ruff": "explicit"
+        }
+    },
     "todo-tree.general.tags": [
         "TODO",
         "FIXME",
         "NOTE",
+        "PERF",
+        "SAFETY"
     ]
 }
