@@ -1,38 +1,44 @@
-from typing import Any
+"""Buffer FIFO para agrupamento e impressão ordenada de saídas de comandos."""
+
 from collections import deque
 
-from rich.console import Console
+from rich.console import Console, RenderableType
+
 from shell_ia.state import ShellState
 
 
 class OutputBuffer:
-    """Classe para gerenciar a impressão de múltiplas saídas dos comandos.
+    """Acumula objetos renderizáveis e os imprime em ordem FIFO no console Rich.
+
+    Attributes:
+        buffer (deque[RenderableType]): Fila interna contendo os itens pendentes de impressão.
     """
-    def __init__(self):
-        """Cria o buffer de saídas do comando.
-        """
-        self.buffer: deque[Any] = deque()
-    
-    def insert(self, output: Any):
-        """Insere uma nova saída ao buffer.
+
+    def __init__(self) -> None:
+        """Inicializa a fila vazia de saídas."""
+        self.buffer: deque[RenderableType] = deque()
+
+    def insert(self, output: RenderableType) -> None:
+        """Adiciona um item renderizável ao final da fila de impressão.
 
         Args:
-            output (Any): Saída inserida ao buffer.
+            output (RenderableType): Painel, tabela ou texto compatível com Rich.
         """
         self.buffer.append(output)
-    
-    def print(self, state: ShellState, console: Console):
-        """Imprime e consome o buffer de saídas.
+
+    def print(self, state: ShellState, console: Console) -> None:
+        """Consome todos os itens da fila em ordem FIFO e os imprime no console.
 
         Args:
-            state (ShellState): Variável que gerencia o estado interno do shell.
-            console (Console): Console que irá imprimir as saídas.
+            state (ShellState): Estado do shell atualizado para sinalizar saída impressa.
+            console (Console): Console Rich utilizado na renderização.
         """
-        if self.buffer:
-            state.set_output()
+        if not self.buffer:
+            return
 
-            while self.buffer:
-                output = self.buffer.pop()
-                
-                console.print()
-                console.print(output)
+        state.set_output()
+
+        while self.buffer:
+            output = self.buffer.popleft()
+            console.print()
+            console.print(output)

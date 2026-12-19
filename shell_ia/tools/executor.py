@@ -1,169 +1,183 @@
-from typing import Dict, Union, Any
+"""Despachante central responsável por rotear, validar e executar comandos do Shell-IA."""
+
+import inspect
+from typing import Any
+
 from rich.console import Console
+from rich.markdown import Markdown
 
-from shell_ia.state import ShellState
-from shell_ia.utils.format import (
-    style_text,
-    print_response,
-    print_error,
-)
-
-from .validator import CommandValidator
-from .parser import CommandParser
-from .llm_client import LLMClient
 from shell_ia.core.exceptions import (
-    ShellIAError,
-    ShellExit,
     LLMToolingError,
     LLMToolingResponse,
+    ShellExit,
+    ShellIAError,
 )
 from shell_ia.core.registry import COMMAND_MAP
+from shell_ia.state import ShellState
+from shell_ia.utils.format import print_error, print_response, style_text
+
+from .llm_client import LLMClient
+from .parser import CommandParser
+from .validator import CommandValidator
 
 
 class CommandExecutor:
-    """Classe que implementa o executor do shell. Ele gerencia o fluxo de execução básico
-    do shell, redirecionando a entrada do usuário ao LLM e executando os comandos correspondentes.
-    Além disso, o executor realiza as validações e verificações iniciais de segurança.
+    """Orquestra o fluxo de interpretação (direto vs. LLM), validação e execução de comandos.
+
+    Attributes:
+        parser (CommandParser): Parser auxiliar usado na tokenização da entrada do usuário.
     """
-    def __init__(self):
-        """Cria o parser inicial que irá tokenizar a entrada do usuário.
-        """
+
+    def __init__(self) -> None:
+        """Inicializa o parser de tokenização do executor."""
         self.parser = CommandParser()
-    
-    def execute(self,
-                state: ShellState,
-                console: Console,
-                validator: CommandValidator,
-                llm_client: LLMClient,
-                user_input: str):
-        """Gerenciar o fluxo de execução do shell.
+
+    def execute(
+        self,
+        state: ShellState,
+        console: Console,
+        validator: CommandValidator,
+        llm_client: LLMClient,
+        user_input: str,
+    ) -> None:
+        """Processa uma linha de entrada do usuário, executando comandos diretos ou via LLM.
 
         Args:
-            state (ShellState): Variável que gerencia o estado interno do shell.
-            console (Console): Console que irá imprimir as saídas dos comandos do shell.
-            validator (CommandValidator): Validador das entradas dos usuários.
-            llm_client (LLMClient): Cliente LLM que irá interpretar a intenção do usuário
-                em comandos do shell.
-            user_input (str): Entrada do usuário.
+            state (ShellState): Estado interno do shell.
+            console (Console): Console Rich para exibição de saídas e erros.
+            validator (CommandValidator): Validador interativo para comandos críticos.
+            llm_client (LLMClient): Cliente de tradução de linguagem natural.
+            user_input (str): Texto digitado pelo usuário no REPL.
         """
-
-        if user_input.strip() == "":
+        if not user_input.strip():
             return
 
         result = self.check_command(user_input)
-        command_calls = []
+        command_calls: list[dict[str, Any]] = []
         run_llm = False
 
-        if result:
+        if result is not None:
             command_name = result.get("command_name")
             arguments = result.get("arguments")
 
-            if command_name in COMMAND_MAP.keys():
-                command_calls.append({
-                    "command_name": command_name,
-                    "arguments": arguments
-                })
-
+            if command_name in COMMAND_MAP:
+                command_calls.append(
+                    {
+                        "command_name": command_name,
+                        "arguments": arguments,
+                    }
+                )
             else:
                 run_llm = True
         else:
             run_llm = True
-        
+
         if run_llm:
             try:
-                command_calls = llm_client.get_command_calls(user_input)
-            
-            except LLMToolingResponse as e:
+                command_calls = llm_client.get_command_calls(user_input, state=state)
+            except LLMToolingResponse as exc:
                 console.print()
                 print_response(
                     console,
                     title=style_text("Resposta", "bold white"),
-                    message=e.message
+                    message=Markdown(exc.message),
                 )
                 state.set_output()
-
-            except LLMToolingError as e:
-                print_error(console, e.message)
+            except LLMToolingError as exc:
+                print_error(console, exc.message)
                 state.set_output()
 
         for command_call in command_calls:
             self.call_command(state, console, validator, command_call)
-            
+
         if state.get_output():
             state.reset_output()
             console.print()
-        
-    def call_command(self,
-                     state: ShellState,
-                     console: Console,
-                     validator: CommandValidator,
-                     command_call: Dict[str, Any]):
-        """Faz a chamada dos comandos e trata quaisquer erros lançados.
+
+    def call_command(
+        self,
+        state: ShellState,
+        console: Console,
+        validator: CommandValidator,
+        command_call: dict[str, Any],
+    ) -> None:
+        """Valida permissões/argumentos e executa uma chamada individual da allow-list.
 
         Args:
-            state (ShellState): Variável que gerencia o estado interno do shell.
-            console (Console): Console que irá imprimir as saídas dos comandos.
-            validator (CommandValidator): Objeto que irá validar as entradas do usuário.
-            command_call (Dict[str, Any]): Variável com as informações para as chamadas
-                dos comandos do shell.
+            state (ShellState): Estado interno do shell.
+            console (Console): Console Rich para impressão de resultados e erros.
+            validator (CommandValidator): Validador interativo para comandos críticos.
+            command_call (dict[str, Any]): Dicionário contendo ``command_name`` e ``arguments``.
 
         Raises:
-            e: Lançada quando o usuário deseja fechar o shell.
+            ShellExit: Propagada quando o usuário confirma o encerramento da sessão.
         """
-        command_name = command_call.get("command_name", "")
-        arguments = command_call.get("arguments")
+        command_name = str(command_call.get("command_name", "")).strip()
+        raw_arguments = command_call.get("arguments")
 
         command = COMMAND_MAP.get(command_name)
+        if not command_name or command is None:
+            print_error(
+                console,
+                f'O comando "{command_name or "<vazio>"}" não está disponível '
+                "na lista de comandos permitidos.",
+            )
+            state.set_output()
+            return
 
-        if command_name and command:
-            if not arguments:
-                arguments = {}
-            
-            arguments["state"] = state
-            arguments["console"] = console
+        arguments: dict[str, Any] = dict(raw_arguments) if isinstance(raw_arguments, dict) else {}
+        arguments["state"] = state
+        arguments["console"] = console
 
-            try:
-                should_execute = True
+        # Valida previamente a compatibilidade dos argumentos gerados com a assinatura do comando.
+        try:
+            inspect.signature(command.execute).bind(**arguments)
+        except TypeError as exc:
+            print_error(
+                console,
+                f'Argumentos inválidos para o comando "{command_name}": {exc}',
+            )
+            state.set_output()
+            return
 
-                if not command.is_safe():
-                    should_execute = command.validate(validator, **arguments)
-                    state.set_output()
+        try:
+            should_execute = True
 
-                if should_execute:
-                    command.execute(**arguments)
-                
-            except ShellExit as e:
-                raise e
-
-            except ShellIAError as e:
-                print_error(console, e.message)
+            if not command.is_safe():
+                should_execute = command.validate(validator, **arguments)
                 state.set_output()
-            
-            # TODO: descomentar quando o shell estiver pronto.
-            # except Exception:
-            #     pass
-    
-    def check_command(self, user_input: str) -> Union[Dict[str, Any], None]:
-        """Verifica se a entrada do usuário corresponde à sintaxe de
-        algum comando puro do pshell.
+
+            if should_execute:
+                command.execute(**arguments)
+        except ShellExit:
+            raise
+        except ShellIAError as exc:
+            print_error(console, exc.message)
+            state.set_output()
+        except Exception as exc:  # noqa: BLE001
+            print_error(console, f'Falha inesperada ao executar "{command_name}": {exc}')
+            state.set_output()
+
+    def check_command(self, user_input: str) -> dict[str, Any] | None:
+        """Verifica se a entrada corresponde integralmente à sintaxe de um comando direto.
 
         Args:
-            user_input (str): Entrada do usuário.
+            user_input (str): Entrada digitada pelo usuário.
 
         Returns:
-            Union[Dict[str, Any], None]: Os argumentos do comando, caso a entrada
-            do usuário corresponda a tal comando. Caso contrário, retorna None.
+            dict[str, Any] | None: Dicionário com ``command_name`` e ``arguments`` caso
+            o parsing seja bem-sucedido; ``None`` caso contrário.
         """
         tokens = self.parser.tokenize(user_input)
-
-        if tokens:
-            try:
-                name = tokens[0]
-
-                result = COMMAND_MAP[name].parse(tokens[1:])
-            except Exception:
-                return None
-        else:
+        if not tokens:
             return None
 
-        return result
+        name = tokens[0]
+        command = COMMAND_MAP.get(name)
+        if command is None:
+            return None
+
+        try:
+            return command.parse(tokens[1:])
+        except ShellIAError:
+            return None
