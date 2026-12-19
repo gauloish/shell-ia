@@ -7,6 +7,8 @@ name = "shell-ia"
 version = "0.2.0"
 description = "Shell interativo com tradução de linguagem natural via IA e execução em sandbox."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "docstring-parser>=0.17.0",

@@ -182,6 +182,7 @@ O `Makefile` centraliza as tarefas recorrentes de desenvolvimento executadas via
 shell-ia/
 ├── .env.example
 ├── .gitignore
+├── LICENSE
 ├── Makefile
 ├── pyproject.toml
 ├── uv.lock
@@ -218,3 +219,9 @@ shell-ia/
     ├── test_tools.py
     └── test_wrappers.py
 ```
+
+---
+
+## Licença
+
+Este projeto é distribuído sob a **Licença MIT**. Consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
