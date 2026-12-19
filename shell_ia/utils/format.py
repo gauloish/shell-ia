@@ -1,8 +1,9 @@
-from pathlib import Path
-from typing import List, Tuple, Union
+"""Utilitários de estilização e formatação de saída no console Rich."""
 
+from pathlib import Path
+
+from rich.console import Console, RenderableType
 from rich.markup import escape
-from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
@@ -11,14 +12,14 @@ RESPONSE_DEFAULT_MESSAGE = "A operação foi executada com sucesso"
 
 
 def style_text(text: str, tags: str) -> str:
-    """Adiciona formatação estilizada para o texto.
+    """Envolve um texto com tags de estilização Rich escapando caracteres especiais.
 
     Args:
-        text (str): Texto a ser formatado.
-        tags (str): Tags de estilização.
+        text (str): Texto a ser estilizado.
+        tags (str): Tags de estilo do Rich (por exemplo, ``"bold green"``).
 
     Returns:
-        str: Retorna string com o texto formatado.
+        str: Texto formatado com marcação Rich ou string vazia se ``text`` for vazio.
     """
     if not text:
         return ""
@@ -26,48 +27,50 @@ def style_text(text: str, tags: str) -> str:
     return f"[{tags}]{escape(text)}[/]"
 
 
-def style_texts(*texts: Union[Tuple[str, str], str]) -> str:
-    """Estiliza e concatena vários textos com estilos diferentes.
-
-    Returns:
-        str: Texto resultante.
-    """
-    result = ""
-
-    for text in texts:
-        if isinstance(text, tuple):
-            result += style_text(text[0], text[1])
-        elif isinstance(text, str):
-            result += text
-    
-    return result
-
-
-def style_path(path: Union[Path, str], style: str = "bold green") -> str:
-    """Estiliza os caminhos nas mensagens de saída dos comando.
+def style_texts(*texts: tuple[str, str] | str) -> str:
+    """Concatena segmentos de texto, aplicando estilos aos itens fornecidos como tupla.
 
     Args:
-        path (Union[Path, str]): Caminho que será estilizado.
-        style (str, optional): Estilo do caminho. Defaults to "bold green".
+        *texts (tuple[str, str] | str): Sequência de strings simples ou tuplas
+            ``(texto, tags_rich)``.
 
     Returns:
-        str: O texto com o caminho estilizado.
+        str: String resultante concatenada.
     """
-    path = str(path)
+    parts: list[str] = []
 
-    return "\"{}\"".format(style_text(path, style))
+    for segment in texts:
+        if isinstance(segment, tuple):
+            parts.append(style_text(segment[0], segment[1]))
+        else:
+            parts.append(segment)
+
+    return "".join(parts)
 
 
-def print_error(console: Console, message: str):
-    """Imprime a mensagem de um erro de maneira formatada.
+def style_path(path: Path | str, style: str = "bold green") -> str:
+    """Formata um caminho entre aspas duplas com destaque de cor para mensagens de saída.
 
     Args:
-        console (Console): Console que irá imprimir a mensagem.
-        message (str): A mensagem que será impressa.
+        path (Path | str): Caminho de arquivo ou diretório a ser estilizado.
+        style (str, optional): Estilo Rich aplicado ao caminho. Padrão é ``"bold green"``.
+
+    Returns:
+        str: Caminho formatado entre aspas com tags Rich.
+    """
+    return f'"{style_text(str(path), style)}"'
+
+
+def print_error(console: Console, message: str) -> None:
+    """Imprime um painel formatado de erro no console.
+
+    Args:
+        console (Console): Console Rich onde o erro será exibido.
+        message (str): Mensagem de erro a ser apresentada ao usuário.
     """
     grid = Table.grid(expand=False)
     grid.add_column()
-    grid.add_row(f"{message}!!!")
+    grid.add_row(message)
 
     panel = Panel(
         grid,
@@ -81,62 +84,49 @@ def print_error(console: Console, message: str):
     console.print(panel)
 
 
-def print_response(console: Console, title: str = RESPONSE_DEFAULT_TITLE, message: Union[str, List[str]] = RESPONSE_DEFAULT_MESSAGE):
-    """Imprime a mensagem formatada do resultado de um comando.
+def format_response(
+    title: str = RESPONSE_DEFAULT_TITLE,
+    message: RenderableType | list[RenderableType] = RESPONSE_DEFAULT_MESSAGE,
+) -> Panel:
+    """Constrói um painel padronizado para exibir resultados de comandos.
 
     Args:
-        console (Console): Console que irá imprimir a mensagem.
-        title (str, optional): O título da mensagem. Defaults to RESPONSE_DEFAULT_TITLE.
-        message (str, optional): A mensagem que será impressa. Defaults to RESPONSE_DEFAULT_MESSAGE.
+        title (str, optional): Título do painel. Padrão é ``RESPONSE_DEFAULT_TITLE``.
+        message (RenderableType | list[RenderableType], optional): Conteúdo único ou lista
+            de linhas/objetos renderizáveis pelo Rich. Padrão é ``RESPONSE_DEFAULT_MESSAGE``.
+
+    Returns:
+        Panel: Painel Rich pronto para impressão.
     """
     grid = Table.grid(expand=False)
     grid.add_column()
 
-    if isinstance(message, str):
-        message = [message]
-    
-    for i in range(len(message)):
-        grid.add_row(message[i])
-    
-    if title == RESPONSE_DEFAULT_TITLE:
-        title = style_text(title, "bold white")
+    rows = message if isinstance(message, list) else [message]
+    for row in rows:
+        grid.add_row(row)
 
-    panel = Panel(
+    formatted_title = style_text(title, "bold white") if title == RESPONSE_DEFAULT_TITLE else title
+
+    return Panel(
         grid,
-        title=title,
+        title=formatted_title,
         title_align="left",
         border_style="bright_black",
         expand=False,
     )
 
-    console.print(panel)
 
-
-def format_response(title: str = RESPONSE_DEFAULT_TITLE, message: Union[str, List[str]] = RESPONSE_DEFAULT_MESSAGE) -> Panel:
-    """Formata a mensagem de saída de um comando.
+def print_response(
+    console: Console,
+    title: str = RESPONSE_DEFAULT_TITLE,
+    message: RenderableType | list[RenderableType] = RESPONSE_DEFAULT_MESSAGE,
+) -> None:
+    """Imprime um painel padronizado de resposta diretamente no console.
 
     Args:
-        title (str, optional): O título da mensagem. Defaults to RESPONSE_DEFAULT_TITLE.
-        message (str, optional): A mensagem que será formatada. Defaults to RESPONSE_DEFAULT_MESSAGE.
+        console (Console): Console Rich onde o painel será exibido.
+        title (str, optional): Título do painel. Padrão é ``RESPONSE_DEFAULT_TITLE``.
+        message (RenderableType | list[RenderableType], optional): Conteúdo ou lista de
+            linhas renderizáveis a exibir no painel. Padrão é ``RESPONSE_DEFAULT_MESSAGE``.
     """
-    grid = Table.grid(expand=False)
-    grid.add_column()
-
-    if isinstance(message, str):
-        message = [message]
-    
-    for i in range(len(message)):
-        grid.add_row(message[i])
-    
-    if title == RESPONSE_DEFAULT_TITLE:
-        title = style_text(title, "bold white")
-
-    panel = Panel(
-        grid,
-        title=title,
-        title_align="left",
-        border_style="bright_black",
-        expand=False,
-    )
-
-    return panel
+    console.print(format_response(title=title, message=message))

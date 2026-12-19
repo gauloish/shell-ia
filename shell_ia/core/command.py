@@ -1,153 +1,216 @@
-import inspect
-from docstring_parser import parse
-from typing import List, Dict, Any
+"""Classes base para definição, parsing e geração de schema dos comandos do Shell-IA."""
 
-from shell_ia.tools.validator import CommandValidator
-from shell_ia.tools.parser import CommandParser
+import inspect
+import types
+from typing import Any, Union, get_args, get_origin
+
+from docstring_parser import parse
+
 from shell_ia.core.exceptions import ShellCLIError
+from shell_ia.tools.parser import CommandParser
+from shell_ia.tools.validator import CommandValidator
+
+_PYTHON_TO_JSON_TYPE: dict[type[Any], str] = {
+    str: "string",
+    int: "integer",
+    bool: "boolean",
+    float: "number",
+    list: "array",
+    dict: "object",
+}
+
+
+def _resolve_json_type(annotation: Any) -> str:
+    """Converte uma anotação de tipo Python para o tipo JSON Schema correspondente.
+
+    Suporta tipos primitivos, ``Optional[T]``, uniões PEP 604 (``T | None``) e
+    parâmetros sem anotação (fallback para ``"string"``).
+
+    Args:
+        annotation (Any): Anotação de tipo extraída de ``inspect.Parameter.annotation``.
+
+    Returns:
+        str: Nome do tipo JSON Schema (``"string"``, ``"integer"``, ``"boolean"``,
+        ``"number"``, ``"array"`` ou ``"object"``).
+    """
+    if annotation is inspect.Parameter.empty or annotation is None:
+        return "string"
+
+    if isinstance(annotation, type) and annotation in _PYTHON_TO_JSON_TYPE:
+        return _PYTHON_TO_JSON_TYPE[annotation]
+
+    origin = get_origin(annotation)
+    if origin in (Union, types.UnionType):
+        non_none_args = [arg for arg in get_args(annotation) if arg is not type(None)]
+        if non_none_args:
+            return _resolve_json_type(non_none_args[0])
+        return "string"
+
+    if origin in _PYTHON_TO_JSON_TYPE:
+        return _PYTHON_TO_JSON_TYPE[origin]
+
+    return "string"
 
 
 class BaseCommand:
-    """Classe base para todos os comandos do Shell-IA.
+    """Classe base abstrata para todos os comandos registrados no Shell-IA.
+
+    Attributes:
+        name (str): Nome único do comando utilizado tanto no modo CLI quanto como tool do LLM.
+        parser (CommandParser): Parser de argumentos para o modo de comando direto.
     """
 
-    name = "default_command_name"
+    name: str = "default_command_name"
 
-    def __init__(self):
-        """Este método deve ser sobrescrito por cada comando filho
-        para criar seus próprios parsers.
-        """
-        self.parser = CommandParser()
+    def __init__(self) -> None:
+        """Inicializa o parser padrão do comando."""
+        self.parser = CommandParser(prog=self.name)
 
-    def execute(self, *args, **kwargs):
-        """Este método  deve ser sobrescrito por cada comando filho.
+    def execute(self, *args: Any, **kwargs: Any) -> None:
+        """Executa a operação principal do comando.
+
+        Deve ser sobrescrito por todas as subclasses concretas.
+
+        Raises:
+            NotImplementedError: Sempre lançada na classe base.
         """
         raise NotImplementedError
 
-    def get_tool_schema(self) -> Dict[str, Any]:
-        """Gera automaticamente o JSON Schema para o LLM lendo a assinatura do
-        método e a docstring do método 'execute()'.
+    def get_tool_schema(self) -> dict[str, Any]:
+        """Gera automaticamente o schema de ferramenta para o LLM via introspecção de ``execute``.
+
+        Inspeciona assinatura, tipos e docstring Google Style do método ``execute()``,
+        ignorando os parâmetros de infraestrutura ``state`` e ``console``.
 
         Returns:
-            dict: JSON Schema para o LLM.
+            dict[str, Any]: Dicionário contendo ``name``, ``description`` e ``parameters``
+            em formato JSON Schema.
         """
-
         sig = inspect.signature(self.execute)
-        docstring = inspect.getdoc(self.execute)
-        parsed_docstring = parse(docstring or "")
+        docstring = inspect.getdoc(self.execute) or ""
+        parsed_docstring = parse(docstring)
 
-        parameters_schema = {}
-        required_params = []
+        description_parts = [
+            part.strip()
+            for part in (parsed_docstring.short_description, parsed_docstring.long_description)
+            if part and part.strip()
+        ]
+        description = "\n\n".join(description_parts)
 
-        type_mapping = {
-            "str": "string",
-            "int": "integer",
-            "bool": "boolean",
-            "float": "number",
-        }
+        parameters_schema: dict[str, dict[str, str]] = {}
+        required_params: list[str] = []
 
-        params_name_mapping = {
-            param.arg_name: param for param in parsed_docstring.params
-        }
+        params_doc_map = {param.arg_name: param for param in parsed_docstring.params}
 
         for param in sig.parameters.values():
-            if param.name in ["state", "console"]:
+            if param.name in ("state", "console"):
                 continue
 
-            name = param.name
-            param_doc = params_name_mapping.get(name, None)
-            param_type = type_mapping.get(param.annotation.__name__, "string")
+            param_doc = params_doc_map.get(param.name)
+            param_type = _resolve_json_type(param.annotation)
 
-            parameters_schema[name] = {
+            parameters_schema[param.name] = {
                 "type": param_type,
-                "description": param_doc.description if param_doc else ""
+                "description": (param_doc.description or "").strip() if param_doc else "",
             }
 
             if param.default is inspect.Parameter.empty:
-                required_params.append(name)
+                required_params.append(param.name)
 
-        tool_schema = {
+        return {
             "name": self.name,
-            "description": parsed_docstring.description,
+            "description": description,
             "parameters": {
                 "type": "object",
                 "properties": parameters_schema,
-                "required": required_params
-            }
+                "required": required_params,
+            },
         }
 
-        return tool_schema
-    
-    def parse(self, tokens: List[str]) -> Dict[str, Any]:
-        """Faz o parsing dos tokens de entrada do usuário com a sintaxe do
-        comando e retorna os argumentos corretamente separados.
+    def parse(self, tokens: list[str]) -> dict[str, Any]:
+        """Analisa tokens da entrada direta do usuário segundo a sintaxe do comando.
 
         Args:
-            tokens (List[str]): tokens de entrada do usuário.
-
-        Raises:
-            ShellCLIError: Lançada caso não seja possível fazer
-            o parsing da entrada do usuário para o comando.
+            tokens (list[str]): Lista de argumentos posteriores ao nome do comando.
 
         Returns:
-            Dict[str, Any]: Argumentos para a execução do comando.
+            dict[str, Any]: Dicionário com ``command_name`` e ``arguments`` extraídos.
+
+        Raises:
+            ShellCLIError: Se os tokens não corresponderem à sintaxe válida do comando.
         """
         try:
-            result = {
-                "command_name": self.name,
-                "arguments": vars(self.parser.parse_args(tokens)),
-            }
+            parsed_args = self.parser.parse_args(tokens)
+        except (ShellCLIError, ValueError, TypeError, SystemExit) as exc:
+            raise ShellCLIError() from exc
 
-        except Exception:
-            raise ShellCLIError()
-
-        return result
+        return {
+            "command_name": self.name,
+            "arguments": vars(parsed_args),
+        }
 
     def is_safe(self) -> bool:
-        """Esse método deve ser sobrescrito pelas classes abaixo.
+        """Indica se o comando executa apenas operações seguras (somente leitura).
+
+        Returns:
+            bool: ``True`` para comandos somente leitura; ``False`` para comandos críticos.
+
+        Raises:
+            NotImplementedError: Sempre lançada na classe base.
         """
         raise NotImplementedError
 
-    def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
+    def validate(self, validator: CommandValidator, *args: Any, **kwargs: Any) -> bool:
+        """Solicita confirmação ao usuário antes de executar comandos críticos.
+
+        Args:
+            validator (CommandValidator): Validador interativo do REPL.
+            *args (Any): Argumentos posicionais repassados pelo executor.
+            **kwargs (Any): Argumentos nomeados do comando (incluindo ``state`` e ``console``).
+
+        Returns:
+            bool: ``True`` se a execução estiver autorizada; ``False`` se cancelada.
+        """
         return True
 
 
 class SafeCommand(BaseCommand):
-    """Classe base para todos os comandos seguros do Shell-IA, ou seja, todos
-    os comandos que fazem apenas leituras de dados do sistema operacional.
-    """
+    """Classe base para comandos seguros (somente leitura ou controle de sessão sem escrita)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Inicializa o comando seguro."""
         super().__init__()
-    
+
     def is_safe(self) -> bool:
-        """Indica que o comando implementado é seguro contra escritas ao
-        sistema operacional.
+        """Retorna ``True``, indicando que o comando não exige confirmação prévia.
 
         Returns:
-            bool: Retorna True, pois a classe é para comandos seguros.
+            bool: Sempre ``True``.
         """
         return True
 
 
 class NotSafeCommand(BaseCommand):
-    """Classe base para todos os comandos não seguros do Shell-IA, ou seja, todos
-    os comandos que fazem escritas e deleções de dados/processos do sistema operacional.
-    """
+    """Classe base para comandos críticos que modificam arquivos, processos ou a sessão."""
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Inicializa o comando crítico."""
         super().__init__()
-    
+
     def is_safe(self) -> bool:
-        """Indica que o comando implementado não é seguro, pois executa
-        escritas e deleções de dados/processos do sistema operacional.
+        """Retorna ``False``, exigindo validação interativa antes da execução.
 
         Returns:
-            bool: Retorna False, pois a classe é para comandos não seguros.
+            bool: Sempre ``False``.
         """
         return False
 
-    def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
-        """Esse método deve ser implementado por cada comando filho.
+    def validate(self, validator: CommandValidator, *args: Any, **kwargs: Any) -> bool:
+        """Valida explicitamente com o usuário os parâmetros da operação crítica.
+
+        Deve ser implementado por todas as subclasses de ``NotSafeCommand``.
+
+        Raises:
+            NotImplementedError: Sempre lançada na classe base.
         """
         raise NotImplementedError
