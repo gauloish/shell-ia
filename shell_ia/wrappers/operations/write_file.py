@@ -1,117 +1,128 @@
+"""Wrapper do comando ``write`` para escrita ou anexação de texto em arquivos."""
+
+from typing import Any
+
 from rich.console import Console
+from rich.panel import Panel
 from rich.syntax import Syntax
 from rich.table import Table
-from rich.panel import Panel
 
-from shell_ia.state import ShellState
 from shell_ia.core.command import NotSafeCommand
-from shell_ia.tools.parser import CommandParser
-from shell_ia.tools.buffer import OutputBuffer
 from shell_ia.core.exceptions import (
     PathNotAFileError,
+    PathNotFoundError,
     PermissionDeniedError,
+    ShellIAError,
 )
+from shell_ia.state import ShellState
+from shell_ia.tools.buffer import OutputBuffer
+from shell_ia.tools.parser import CommandParser
 from shell_ia.tools.validator import CommandValidator
-from shell_ia.utils.format import (
-    style_text,
-    style_path,
-    format_response,
-)
+from shell_ia.utils.format import format_response, style_path, style_text
 
 
 class WriteFileCommand(NotSafeCommand):
-    """Implementa o comando de escrita em arquivos (como o 'echo' e o operador de redirecionamento '>').
-    """
+    """Implementa o comando ``write`` para sobrescrever ou anexar texto em arquivos."""
+
     name = "write"
 
-    def __init__(self):
-        """Cria o parser para o comando 'write'.
-        """
+    def __init__(self) -> None:
+        """Configura o parser de argumentos para o comando ``write``."""
+        super().__init__()
         self.parser = CommandParser(prog=self.name)
-
         self.parser.add_argument("path", type=str)
         self.parser.add_argument("content", type=str)
         self.parser.add_argument("-a", action="store_true", dest="append")
 
-    def execute(self,
-                state: ShellState,
-                console: Console,
-                path: str,
-                content: str,
-                append: bool = False):
-        """Abre um arquivo e sobrescreve/anexa o conteúdo dado.
+    def execute(
+        self,
+        state: ShellState,
+        console: Console,
+        path: str,
+        content: str,
+        append: bool = False,
+    ) -> None:
+        """Escreve ou anexa ``content`` ao arquivo especificado por ``path``.
 
         Args:
-            state (ShellState): Variável que gerencia o estado interno do shell.
-            console (Console): Console que irá imprimir a saída do comando.
-            path (str): Caminho do arquivo que será escrito.
-            content (str): Conteúdo que será escrito no arquivo.
-            append (bool, optional): Se True, o conteúdo é anexado ao arquivo.
-                Se False, o conteúdo é sobrescrito no arquivo. Defaults to False.
+            state (ShellState): Estado atual do shell.
+            console (Console): Console Rich para impressão do resultado.
+            path (str): Caminho do arquivo de destino (dentro de ``$HOME``).
+            content (str): Conteúdo textual a gravar no arquivo.
+            append (bool, optional): Se ``True``, anexa ao final do arquivo em vez de sobrescrever.
+                Padrão é ``False``.
 
         Raises:
-            PathNotAFileError: Lançada se o caminho existe, mas não corresponde a um arquivo.
-            PermissionDeniedError: Lançada caso o arquivo esteja fora da $HOME.
-            PermissionDeniedError: Lançada caso o usuário não tenha permissão para escrever no arquivo.
+            PermissionDeniedError: Se ``path`` estiver fora de ``$HOME`` ou faltar permissão.
+            PathNotAFileError: Se ``path`` existir e não for um arquivo regular.
+            PathNotFoundError: Se o diretório pai de ``path`` não existir.
+            ShellIAError: Se ocorrer outro erro de E/S ao gravar o arquivo.
         """
         resolved_path = state.resolve_path(path)
 
-        if resolved_path.exists():
-            if not resolved_path.is_file():
-                raise PathNotAFileError().format(resolved_path)
-        
         if not state.check_path_scope(resolved_path):
-            raise PermissionDeniedError().format(resolved_path)
-        
+            raise PermissionDeniedError().format(style_path(resolved_path))
+
+        if resolved_path.exists() and not resolved_path.is_file():
+            raise PathNotAFileError().format(style_path(resolved_path))
+
         mode = "a" if append else "w"
-        
+
         try:
-            with open(resolved_path, mode, encoding="utf-8") as file:
-                if append and resolved_path.exists() and resolved_path.stat().st_size > 0:
+            has_existing_content = (
+                append and resolved_path.exists() and resolved_path.stat().st_size > 0
+            )
+            with resolved_path.open(mode, encoding="utf-8") as file:
+                if has_existing_content:
                     file.write("\n")
-                     
                 file.write(content)
 
-            op = "anexado" if append else "escrito"
-            
+            operation = "anexado" if append else "escrito"
             buffer = OutputBuffer()
-
-            buffer.insert(format_response(
-                message="{} {}".format(
-                    style_text(f"Conteúdo {op} no arquivo", "white"),
-                    style_path(resolved_path)
+            buffer.insert(
+                format_response(
+                    message=(
+                        f"{style_text(f'Conteúdo {operation} no arquivo', 'white')} "
+                        f"{style_path(resolved_path)}"
+                    )
                 )
-            ))
-
+            )
             buffer.print(state, console)
+        except FileNotFoundError as exc:
+            raise PathNotFoundError().format(style_path(resolved_path.parent)) from exc
+        except PermissionError as exc:
+            raise PermissionDeniedError("Permissão negada ao escrever no arquivo {}").format(
+                style_path(resolved_path)
+            ) from exc
+        except OSError as exc:
+            raise ShellIAError(
+                f"Falha ao escrever no arquivo {style_path(resolved_path)}: {exc}"
+            ) from exc
 
-        except PermissionError:
-            raise PermissionDeniedError("Permissão negada ao escrever no arquivo {}").format(resolved_path)
-    
-    def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
-        """Valida com o usuário os argumentos do comando 'write'.
+    def validate(self, validator: CommandValidator, *args: Any, **kwargs: Any) -> bool:
+        """Exibe prévia do conteúdo com destaque de sintaxe e solicita confirmação ao usuário.
 
         Args:
-            validator (CommandValidator): Validador do comando.
+            validator (CommandValidator): Validador interativo do REPL.
+            *args (Any): Argumentos posicionais ignorados.
+            **kwargs (Any): Deve conter ``state``, ``console``, ``path``, ``content``
+                e opcionalmente ``append``.
 
         Returns:
-            bool: Se True, então o usuário confirma os argumentos do comando.
-                Se False, o usuário não confirma.
+            bool: ``True`` se confirmado pelo usuário; ``False`` caso contrário.
         """
         state: ShellState = kwargs["state"]
         console: Console = kwargs["console"]
-
         path: str = kwargs["path"]
         content: str = kwargs["content"]
-        append: bool = kwargs.get("append", False)
-        
+        append: bool = bool(kwargs.get("append", False))
+
         try:
-            resolved_path = state.resolve_path(path)
-        except Exception:
+            resolved_path: object = state.resolve_path(path)
+        except ShellIAError:
             resolved_path = path
 
         lexer = Syntax.guess_lexer(str(resolved_path), code=content)
-        
         syntax = Syntax(
             code=content,
             lexer=lexer,
@@ -122,17 +133,14 @@ class WriteFileCommand(NotSafeCommand):
         )
 
         grid = Table.grid(expand=False)
-
         grid.add_column()
         grid.add_row(syntax)
 
-        operation = "anexado" if append else "sobrescrito"
-
-        title = "{} {}".format(
-            style_text(f"Conteúdo que será {operation} em", "white"),
-            style_path(resolved_path)
+        past_participle = "anexado" if append else "sobrescrito"
+        title = (
+            f"{style_text(f'Conteúdo que será {past_participle} em', 'white')} "
+            f"{style_path(str(resolved_path))}"
         )
-        
         panel = Panel(
             grid,
             title=title,
@@ -141,11 +149,9 @@ class WriteFileCommand(NotSafeCommand):
             expand=False,
         )
 
-        operation = "anexar" if append else "sobrescrever"
-        
-        question = "Você tem certeza de que deseja {} conteúdo em {}?".format(
-            operation,
-            style_path(resolved_path)
+        infinitive = "anexar" if append else "sobrescrever"
+        question = (
+            f"Você tem certeza de que deseja {infinitive} conteúdo em "
+            f"{style_path(str(resolved_path))}?"
         )
-
         return validator.validate(console, question, panel)

@@ -1,18 +1,16 @@
-from .list_items import ListItemsCommand
-from .remove_items import RemoveItemCommand
-from .copy_items import CopyItemCommand
-from .move_items import MoveItemCommand
-from .create_items import (
-    CreateFileCommand,
-    CreateDirectoryCommand
-)
+"""Wrappers de comandos de manipulação do sistema de arquivos."""
 
+from .copy_items import CopyItemCommand
+from .create_items import CreateDirectoryCommand, CreateFileCommand
+from .list_items import ListItemsCommand
+from .move_items import MoveItemCommand
+from .remove_items import RemoveItemCommand
 
 __all__ = [
-    "ListItemsCommand",
-    "RemoveItemCommand",
     "CopyItemCommand",
-    "MoveItemCommand",
-    "CreateFileCommand",
     "CreateDirectoryCommand",
+    "CreateFileCommand",
+    "ListItemsCommand",
+    "MoveItemCommand",
+    "RemoveItemCommand",
 ]

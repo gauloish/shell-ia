@@ -1,68 +1,53 @@
-from .filesystem import (
-    ListItemsCommand,
-    RemoveItemCommand,
-    CopyItemCommand,
-    MoveItemCommand,
-    CreateFileCommand,
-    CreateDirectoryCommand,
-)
+"""Exportação unificada de todos os wrappers de comandos do Shell-IA."""
 
+from .filesystem import (
+    CopyItemCommand,
+    CreateDirectoryCommand,
+    CreateFileCommand,
+    ListItemsCommand,
+    MoveItemCommand,
+    RemoveItemCommand,
+)
 from .navigation import (
     ChangeDirectoryCommand,
     GetCurrentDirectoryCommand,
 )
-
 from .operations import (
     ReadFileCommand,
     WriteFileCommand,
 )
-
 from .search import (
-    FindTextCommand,
     FindItemsCommand,
+    FindTextCommand,
 )
-
-from .terminal import (
-    ClearTerminalCommand,
-    ExitTerminalCommand,
-)
-
 from .system import (
     ListProcessesCommand,
     StopProcessCommand,
     SystemInfoCommand,
     TestConnectivityCommand,
 )
-
+from .terminal import (
+    ClearTerminalCommand,
+    ExitTerminalCommand,
+)
 
 __all__ = [
-    # Comandos de "filesystem/"
-    "ListItemsCommand",
-    "RemoveItemCommand",
-    "CopyItemCommand",
-    "MoveItemCommand",
-    "CreateFileCommand",
-    "CreateDirectoryCommand",
-
-    # Comandos de "navigation/"
     "ChangeDirectoryCommand",
-    "GetCurrentDirectoryCommand",
-
-    # Comandos de "operations/"
-    "ReadFileCommand",
-    "WriteFileCommand",
-
-    # Comandos de "search/"
-    "FindTextCommand",
+    "ClearTerminalCommand",
+    "CopyItemCommand",
+    "CreateDirectoryCommand",
+    "CreateFileCommand",
+    "ExitTerminalCommand",
     "FindItemsCommand",
-
-    # Comandos de "system/"
+    "FindTextCommand",
+    "GetCurrentDirectoryCommand",
+    "ListItemsCommand",
     "ListProcessesCommand",
+    "MoveItemCommand",
+    "ReadFileCommand",
+    "RemoveItemCommand",
     "StopProcessCommand",
     "SystemInfoCommand",
     "TestConnectivityCommand",
-    
-    # Comandos de "terminal/"
-    "ClearTerminalCommand",
-    "ExitTerminalCommand",
+    "WriteFileCommand",
 ]
