@@ -1,45 +1,49 @@
+"""Wrapper do comando ``exit`` para encerramento controlado da sessão do REPL."""
+
+from typing import Any
+
 from rich.console import Console
 
-from shell_ia.state import ShellState
 from shell_ia.core.command import NotSafeCommand
-from shell_ia.tools.parser import CommandParser
 from shell_ia.core.exceptions import ShellExit
+from shell_ia.state import ShellState
+from shell_ia.tools.parser import CommandParser
 from shell_ia.tools.validator import CommandValidator
 
 
 class ExitTerminalCommand(NotSafeCommand):
-    """Implementa o comando 'exit' para sair do terminal.
-    """
+    """Implementa o comando ``exit`` para encerrar a sessão interativa do Shell-IA."""
+
     name = "exit"
 
-    def __init__(self):
-        """Cria o parser para o comando 'write'.
-        """
+    def __init__(self) -> None:
+        """Configura o parser de argumentos para o comando ``exit``."""
+        super().__init__()
         self.parser = CommandParser(prog=self.name)
 
-    def execute(self, state: ShellState, console: Console):
-        """Encerra a sessão do shell e fecha o programa.
+    def execute(self, state: ShellState, console: Console) -> None:
+        """Sinaliza o encerramento limpo do loop REPL.
 
         Args:
-            state (ShellState): Variável que gerencia o estado do shell.
-            console (Console): Console que irá imprimir as saidas do comando.
+            state (ShellState): Estado atual do shell.
+            console (Console): Console Rich da sessão atual.
 
         Raises:
-            ShellExitError: Lançada para indicar o encerramento da sessão do shell.
+            ShellExit: Sempre lançada para encerrar o loop principal do REPL.
         """
         raise ShellExit()
-    
-    def validate(self, validator: CommandValidator, *args, **kwargs) -> bool:
-        """Valida com o usuário os argumentos do comando 'clear'.
+
+    def validate(self, validator: CommandValidator, *args: Any, **kwargs: Any) -> bool:
+        """Solicita confirmação ao usuário antes de encerrar a sessão do shell.
 
         Args:
-            validator (CommandValidator): Validador do comando.
+            validator (CommandValidator): Validador interativo do REPL.
+            *args (Any): Argumentos posicionais ignorados.
+            **kwargs (Any): Deve conter ``console``.
 
         Returns:
-            bool: Se True, então o usuário confirma os argumentos do comando.
-                Se False, o usuário não confirma.
+            bool: ``True`` se confirmado pelo usuário; ``False`` caso contrário.
         """
         console: Console = kwargs["console"]
         question = "Você tem certeza de que deseja encerrar essa sessão do shell?"
-
         return validator.validate(console, question)

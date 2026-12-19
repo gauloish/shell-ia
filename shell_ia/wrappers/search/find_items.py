@@ -1,154 +1,137 @@
-import re
+"""Wrapper do comando ``find`` para busca de arquivos e diretórios por padrão glob."""
+
+import os
 from pathlib import Path
-from typing import List
 
 from rich.console import Console
 
 from shell_ia.core.command import SafeCommand
-from shell_ia.tools.parser import CommandParser
-from shell_ia.tools.buffer import OutputBuffer
-from shell_ia.state import ShellState
-from shell_ia.utils.format import (
-    style_path,
-    style_text,
-    style_texts,
-    format_response,
-)
 from shell_ia.core.exceptions import (
-    ShellIAError,
-    PermissionDeniedError,
-    PathNotFoundError,
     PathNotADirectoryError,
+    PathNotFoundError,
+    PermissionDeniedError,
+    ShellIAError,
 )
-
-MAX_LENGTH = 80
+from shell_ia.state import ShellState
+from shell_ia.tools.buffer import OutputBuffer
+from shell_ia.tools.parser import CommandParser
+from shell_ia.utils.format import format_response, style_path, style_text, style_texts
 
 
 class FindItemsCommand(SafeCommand):
-    """Implementa o comando 'find' que busca arquivos/diretórios cujos nomes/caminhos
-    correspondem a algum padrão de texto.
-    """
+    """Implementa o comando ``find`` buscando itens por padrão glob em um diretório."""
+
     name = "find"
 
-    def __init__(self):
-        """Criar o parser para o comando 'find'.
-        """
+    def __init__(self) -> None:
+        """Configura o parser de argumentos para o comando ``find``."""
+        super().__init__()
         self.parser = CommandParser(prog=self.name)
-
         self.parser.add_argument("pattern", type=str)
         self.parser.add_argument("path", nargs="?", default=".", type=str)
         self.parser.add_argument("-r", action="store_true", dest="recursive")
 
-    def execute(self,
-                state: ShellState,
-                console: Console,
-                pattern: str,
-                path: str = ".",
-                recursive: bool = False):
-        """Imprime uma lista com os caminhos completos de arquivos/diretórios cujos
-        nomes/caminhos correspondem a algum padrão de texto.
+    def execute(
+        self,
+        state: ShellState,
+        console: Console,
+        pattern: str,
+        path: str = ".",
+        recursive: bool = False,
+    ) -> None:
+        """Lista os caminhos de arquivos e diretórios que correspondem ao padrão ``pattern``.
 
         Args:
-            state (ShellState): Variável que gerencia o estado interno do shell.
-            console (Console): Console que irá imprimir as saídas do comando.
-            pattern (str): Padrão de texto que será aplicado nos nomes/caminhos dos arquivos/diretórios.
-            path (str, optional): Caminho do diretório onde a busca será realizada. Defaults to ".".
-            recursive (bool, optional): Se True, a busca é feita recursivamente em todos os subdiretórios.
-                Se False, a busca é feita apenas dentro do diretório. Defaults to False.
+            state (ShellState): Estado atual do shell.
+            console (Console): Console Rich para impressão dos resultados.
+            pattern (str): Padrão glob aplicado aos nomes dos itens (por exemplo, ``"*.py"``).
+            path (str, optional): Diretório base onde a busca será executada. Padrão é ``"."``.
+            recursive (bool, optional): Se ``True``, percorre subdiretórios recursivamente.
+                Padrão é ``False``.
 
         Raises:
-            PathNotFoundError: Lançada caso o caminho dado não exista.
-            PathNotADirectoryError: Lançada caso o caminho dado não seja um diretório.
-            PermissionDeniedError: Lançada caso o usuário não tenha permissão para acessar os arquivos do diretório.
-            ShellIAError: Lançada caso ocorra algum problema na busca.
+            PathNotFoundError: Se o diretório base não existir.
+            PathNotADirectoryError: Se o caminho base não for um diretório.
+            PermissionDeniedError: Se faltar permissão para percorrer o diretório.
+            ShellIAError: Se o padrão for inválido ou ocorrer erro de E/S na busca.
         """
         resolved_path = state.resolve_path(path)
 
         if not resolved_path.exists():
             raise PathNotFoundError().format(style_path(resolved_path))
-        
+
         if not resolved_path.is_dir():
             raise PathNotADirectoryError().format(style_path(resolved_path))
 
         try:
             items = self.get_items(resolved_path, pattern, recursive)
-
-        except PermissionError:
-            raise PermissionDeniedError().format(style_path(resolved_path))
-
-        except OSError:
-            raise ShellIAError("Não foi possível buscar pelo padrão \"{}\" em {}").format(
+        except PermissionError as exc:
+            raise PermissionDeniedError().format(style_path(resolved_path)) from exc
+        except (OSError, ValueError) as exc:
+            raise ShellIAError('Não foi possível buscar pelo padrão "{}" em {}').format(
                 pattern,
-                style_path(resolved_path)
-            )
-
-        results = []
-
-        for item_number, item in enumerate(items):
-            try:
-                result = "{}. {}".format(
-                    style_text(str(item_number + 1), "bold white"),
-                    self.style_items(item)
-                )
-
-                results.append(result)
-
-            except Exception:
-                continue
+                style_path(resolved_path),
+            ) from exc
 
         buffer = OutputBuffer()
 
-        buffer.insert(format_response(
-            title="{} {}".format(
-                style_text("Arquivos/Diretórios encontrados em", "bold white"),
-                style_path(resolved_path)
-            ),
-            message=results
-        ))
+        if not items:
+            buffer.insert(
+                format_response(
+                    message=(
+                        "Nenhum item correspondente ao padrão "
+                        f'"{style_text(pattern, "bold purple")}" '
+                        f"foi encontrado em {style_path(resolved_path)}."
+                    )
+                )
+            )
+            buffer.print(state, console)
+            return
 
+        results = [
+            f"{style_text(str(item_number), 'bold white')}. {self.style_item(item)}"
+            for item_number, item in enumerate(items, start=1)
+        ]
+
+        buffer.insert(
+            format_response(
+                title=(
+                    f"{style_text('Arquivos/Diretórios encontrados em', 'bold white')} "
+                    f"{style_path(resolved_path)}"
+                ),
+                message=results,
+            )
+        )
         buffer.print(state, console)
 
-    def get_items(self, path: Path, pattern: str, recursive: bool) -> List[Path]:
-        """Retorna os arquivos/diretórios cujos nomes correspondem ao padrão fornecido.
+    def get_items(self, path: Path, pattern: str, recursive: bool) -> list[Path]:
+        """Retorna os itens sob ``path`` cujo nome corresponde ao padrão glob fornecido.
 
         Args:
-            path (Path): Caminho onde a busca será realizada.
-            pattern (str): Padrão de texto do nome dos arquivos/diretórios.
-            recursive (bool): Se True, a busca é recursiva no diretório. Caso contrário,
-            a busca ocorre apenas no nível do diretório.
+            path (Path): Diretório raiz da busca.
+            pattern (str): Padrão glob aplicado aos nomes.
+            recursive (bool): Se ``True``, usa ``rglob``; caso contrário, usa ``glob``.
 
         Returns:
-            List[Path]: Lista com os arquivos/diretórios cujos nomes corresponderam
-            ao padrão fornecido.
+            list[Path]: Lista ordenada de caminhos encontrados.
         """
-        items = []
+        matches = path.rglob(pattern) if recursive else path.glob(pattern)
+        return sorted(matches, key=lambda item: str(item).lower())
 
-        if recursive:
-            items = list(path.rglob(pattern))
-        else:
-            items = list(path.glob(pattern))
-        
-        return items
-    
-    def style_items(self, items: Path) -> str:
-        """Estiliza o nome do arquivo/diretório para destacá-lo com uma cor diferente.
+    def style_item(self, item: Path) -> str:
+        """Destaca o nome final do arquivo ou diretório sem depender de regex.
 
         Args:
-            items (Path): Caminho do arquivo/diretório.
+            item (Path): Caminho completo do item encontrado.
 
         Returns:
-            str: String contendo o caminho do arquivo/diretório e o nome estilizado.
+            str: Caminho formatado com o componente final destacado em roxo.
         """
-        name = items.name
-        item_str = str(items)
+        parent_str = str(item.parent)
+        name = item.name
 
-        for match in re.finditer(name, item_str):
-            continue
+        if not name:
+            return style_text(str(item), "bold purple")
 
-        start, end = match.span()
-
-        return style_texts(
-            (item_str[:start], "white"),
-            (item_str[start:end], "bold purple"),
-            (item_str[end:], "white")
-        )
+        prefix = parent_str if parent_str.endswith(os.sep) else f"{parent_str}{os.sep}"
+        return style_texts((prefix, "white"), (name, "bold purple"))

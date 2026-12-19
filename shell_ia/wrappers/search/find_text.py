@@ -1,65 +1,65 @@
+"""Wrapper do comando ``grep`` para busca de expressões regulares em arquivos de texto."""
+
 import re
 import unicodedata
 from pathlib import Path
-from typing import List
 
 from rich.console import Console
 
 from shell_ia.core.command import SafeCommand
-from shell_ia.tools.parser import CommandParser
-from shell_ia.tools.buffer import OutputBuffer
-from shell_ia.state import ShellState
-from shell_ia.utils.format import (
-    style_path,
-    style_text,
-    style_texts,
-    format_response,
-)
 from shell_ia.core.exceptions import (
-    ShellIAError,
-    PermissionDeniedError,
     PathNotFoundError,
+    PermissionDeniedError,
+    ShellIAError,
 )
+from shell_ia.state import ShellState
+from shell_ia.tools.buffer import OutputBuffer
+from shell_ia.tools.parser import CommandParser
+from shell_ia.utils.format import format_response, style_path, style_text, style_texts
 
 MAX_LENGTH = 80
+DEFAULT_MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
+BINARY_SNIFF_BYTES = 8192
 
 
 class FindTextCommand(SafeCommand):
-    """Implementa o comando 'grep', buscando um padrão de texto nos arquivos de um caminho específico.
-    """
+    """Implementa o comando ``grep`` buscando expressões regulares em arquivos de texto."""
+
     name = "grep"
 
-    def __init__(self):
-        """Criar o parser para o comando 'grep'.
-        """
+    def __init__(self) -> None:
+        """Configura o parser de argumentos para o comando ``grep``."""
+        super().__init__()
         self.parser = CommandParser(prog=self.name)
-
         self.parser.add_argument("pattern", type=str)
         self.parser.add_argument("path", nargs="?", default=".", type=str)
         self.parser.add_argument("-r", action="store_true", dest="recursive")
 
-    def execute(self,
-                state: ShellState,
-                console: Console,
-                pattern: str,
-                path: str = ".",
-                recursive: bool = False):
-        """Busca por um padrão de texto nos arquivos dentro de um caminho específico.
-        Se o caminho for um arquivo, então a busca é feita no arquivo. Se for um diretório,
-        então a busca é feita nos arquivos do diretório.
+    def execute(
+        self,
+        state: ShellState,
+        console: Console,
+        pattern: str,
+        path: str = ".",
+        recursive: bool = False,
+    ) -> None:
+        """Busca por ``pattern`` (regex) nos arquivos de texto em ``path``.
+
+        Ignora automaticamente arquivos binários ou que ultrapassem o limite configurado
+        em ``SHELL_IA_MAX_FILE_SIZE_MB``.
 
         Args:
-            state (ShellState): Variável que gerencia o estado do shell.
-            console (Console): Console que irá imprimir as saídas da função.
-            pattern (str): Padrão de texto.
-            path (str, optional): Caminho que será analisado. Defaults to ".".
-            recursive (bool, optional): Se True, a busca é recursiva. Se False, a busca
-                ocorre apenas nos arquivos do caminho. Defaults to False.
+            state (ShellState): Estado atual do shell.
+            console (Console): Console Rich para impressão das correspondências.
+            pattern (str): Expressão regular pesquisada linha a linha.
+            path (str, optional): Arquivo único ou diretório onde a busca ocorre. Padrão é ``"."``.
+            recursive (bool, optional): Se ``True``, percorre subdiretórios recursivamente.
+                Padrão é ``False``.
 
         Raises:
-            PathNotFoundError: Lançada caso o caminho não exista.
-            PermissionDeniedError: Lançada quando o usuário não tem permissão para acessar o caminho.
-            ShellIAError: Lançada caso algum erro aconteça ao listar os arquivos no caminho.
+            PathNotFoundError: Se o caminho informado não existir.
+            PermissionDeniedError: Se faltar permissão para acessar o caminho.
+            ShellIAError: Se ``pattern`` for uma regex inválida ou ocorrer falha de E/S.
         """
         resolved_path = state.resolve_path(path)
 
@@ -67,140 +67,164 @@ class FindTextCommand(SafeCommand):
             raise PathNotFoundError().format(style_path(resolved_path))
 
         try:
+            regex = re.compile(pattern)
+        except re.error as exc:
+            raise ShellIAError(f'Expressão regular inválida "{pattern}": {exc}') from exc
+
+        try:
             files = self.get_files(resolved_path, recursive)
-
-        except PermissionError:
-            raise PermissionDeniedError().format(style_path(resolved_path))
-
-        except OSError:
-            raise ShellIAError("Não foi possível buscar pelo padrão \"{}\" em {}").format(
+        except PermissionError as exc:
+            raise PermissionDeniedError().format(style_path(resolved_path)) from exc
+        except OSError as exc:
+            raise ShellIAError('Não foi possível buscar pelo padrão "{}" em {}').format(
                 pattern,
-                style_path(resolved_path)
-            )
+                style_path(resolved_path),
+            ) from exc
+
+        max_bytes = (
+            state.settings.max_file_size_bytes
+            if state.settings is not None
+            else DEFAULT_MAX_FILE_SIZE_BYTES
+        )
 
         found_matches = False
-        regex = re.compile(pattern)
-
         buffer = OutputBuffer()
 
         for file in files:
-            results = []
-
-            try:
-                content = file.read_text(encoding="utf-8", errors="ignore")
-            except Exception:
+            content = self._read_searchable_text(file, max_bytes)
+            if content is None:
                 continue
-                
-            for line_number, line in enumerate(content.splitlines()):
-                line = self.clean_line(line)
-                match = regex.search(line)
 
+            results: list[str] = []
+            for line_number, raw_line in enumerate(content.splitlines(), start=1):
+                line = self.clean_line(raw_line)
+                match = regex.search(line)
                 if match:
-                    result = "{}. {}".format(
-                        style_text(str(line_number + 1), "bold white"),
-                        self.highlight_match(line, match)
+                    results.append(
+                        f"{style_text(str(line_number), 'bold white')}. "
+                        f"{self.highlight_match(line, match)}"
                     )
 
-                    results.append(result)
-                
-            if len(results) != 0:
+            if results:
                 found_matches = True
-
-                buffer.insert(format_response(
-                    title="{} {}".format(
-                        style_text("Correspondências em", "bold white"),
-                        style_path(file)
-                    ),
-                    message=results
-                ))
+                buffer.insert(
+                    format_response(
+                        title=(
+                            f"{style_text('Correspondências em', 'bold white')} {style_path(file)}"
+                        ),
+                        message=results,
+                    )
+                )
 
         if not found_matches:
-            buffer.insert(format_response(
-                message="O padrão \"{}\" não foi encontrado em {}".format(
-                    style_text(pattern, "bold purple"),
-                    style_path(resolved_path)
+            buffer.insert(
+                format_response(
+                    message=(
+                        f'O padrão "{style_text(pattern, "bold purple")}" '
+                        f"não foi encontrado em {style_path(resolved_path)}."
+                    )
                 )
-            ))
+            )
 
         buffer.print(state, console)
-    
-    def clean_line(self, line: str) -> str:
-        """Limpa a a linha de qualquer caractere de controle e possíveis
-        quebras de linha invisíveis.
+
+    def _read_searchable_text(self, file: Path, max_bytes: int) -> str | None:
+        """Lê o conteúdo de um arquivo caso ele seja textual e esteja dentro do limite de tamanho.
 
         Args:
-            line (str): Linha que será limpa.
+            file (Path): Caminho do arquivo candidato à busca.
+            max_bytes (int): Tamanho máximo permitido em bytes.
 
         Returns:
-            str: Linha limpa.
+            str | None: Conteúdo decodificado em UTF-8 ou ``None`` se o arquivo for
+            binário, grande demais ou ilegível.
+        """
+        try:
+            if file.stat().st_size > max_bytes:
+                return None
+
+            with file.open("rb") as raw_file:
+                sample = raw_file.read(BINARY_SNIFF_BYTES)
+            if b"\x00" in sample:
+                return None
+
+            return file.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            return None
+
+    def clean_line(self, line: str) -> str:
+        """Normaliza a linha removendo caracteres de controle e quebras invisíveis.
+
+        Args:
+            line (str): Linha original lida do arquivo.
+
+        Returns:
+            str: Linha saneada pronta para busca e renderização.
         """
         line = unicodedata.normalize("NFC", line)
-        line = "".join(c for c in line if c.isprintable() or c in "\n\t")
+        line = "".join(char for char in line if char.isprintable() or char in "\n\t")
         line = re.sub(r"[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F]", "", line)
-        line = line.replace(r"\r", "")
+        return line.replace("\r", "")
 
-        return line
-
-    def get_files(self, path: Path, recursive: bool) -> List[Path]:
-        """Gera uma lista com os arquivos em um caminho dado.
+    def get_files(self, path: Path, recursive: bool) -> list[Path]:
+        """Coleta os arquivos regulares disponíveis a partir de ``path``.
 
         Args:
-            path (Path): Caminho onde os arquivos serão buscados.
-            recursive (bool): Se True, faz a busca recursiva. Caso contrário,
-            faz a busca no caminho.
+            path (Path): Arquivo ou diretório base.
+            recursive (bool): Se ``True``, coleta recursivamente em subdiretórios.
 
         Returns:
-            List[Path]: Lista com os arquivos do caminho.
+            list[Path]: Lista ordenada de caminhos de arquivos regulares.
         """
-        files = []
-
         if path.is_file():
-            files = [path]
-        elif path.is_dir():
-            if recursive:
-                files = list(path.rglob("*"))
-            else:
-                files = list(path.iterdir())
-        
-        files = list(filter(lambda item: item.is_file(), files))
-        
-        return files
-    
-    def highlight_match(self, line: str, match: re.Match) -> str:
-        """Destaque a primeira correspondência do padrão na linha do texto.
+            return [path]
+
+        if path.is_dir():
+            candidates = path.rglob("*") if recursive else path.iterdir()
+            return sorted(
+                (item for item in candidates if item.is_file()),
+                key=lambda item: str(item).lower(),
+            )
+
+        return []
+
+    def highlight_match(self, line: str, match: re.Match[str]) -> str:
+        """Destaca a correspondência encontrada, truncando linhas longas ao redor do trecho.
 
         Args:
-            line (str): Linha do texto.
-            match (re.Match): Padrão de texto.
+            line (str): Linha completa de texto.
+            match (re.Match[str]): Objeto de correspondência da expressão regular.
 
         Returns:
-            str: Retorna a linha com o destaque na primeira correspondência
-            do padrão.
+            str: Linha estilizada com tags Rich destacando o trecho correspondente.
         """
         start, end = match.span()
 
-        if len(line) > MAX_LENGTH:
-            limit = start + MAX_LENGTH
-
-            if end > limit:
-                line = style_texts(
-                    ("[...]", "white"),
-                    (line[start:limit], "bold purple"),
-                    ("[...]", "white"),
-                )
-
-            else:
-                line = style_texts(
-                    ("[...]", "white"),
-                    (line[start:end], "bold purple"),
-                    (line[end:limit], "bright_black"),
-                    ("[...]", "white"),
-                )
-        else:
-            line = style_texts(
+        if len(line) <= MAX_LENGTH:
+            return style_texts(
                 (line[:start], "bright_black"),
                 (line[start:end], "bold purple"),
-                (line[end:], "bright_black")
+                (line[end:], "bright_black"),
             )
-        
-        return line
+
+        context_before = 15
+        window_start = max(0, start - context_before)
+        window_end = min(len(line), window_start + MAX_LENGTH)
+
+        segments: list[tuple[str, str]] = []
+        if window_start > 0:
+            segments.append(("[...]", "white"))
+
+        if start > window_start:
+            segments.append((line[window_start:start], "bright_black"))
+
+        highlight_end = min(end, window_end)
+        segments.append((line[start:highlight_end], "bold purple"))
+
+        if highlight_end < window_end:
+            segments.append((line[highlight_end:window_end], "bright_black"))
+
+        if window_end < len(line):
+            segments.append(("[...]", "white"))
+
+        return style_texts(*segments)

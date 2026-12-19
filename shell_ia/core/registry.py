@@ -1,58 +1,52 @@
-from typing import List, Dict
+"""Registro central (allow-list) de todos os comandos disponíveis no Shell-IA."""
 
 from shell_ia.core.command import BaseCommand
 from shell_ia.wrappers import (
-    ListItemsCommand,
-    RemoveItemCommand,
-    CopyItemCommand,
-    MoveItemCommand,
-    CreateFileCommand,
-    CreateDirectoryCommand,
     ChangeDirectoryCommand,
-    GetCurrentDirectoryCommand,
-    ReadFileCommand,
-    WriteFileCommand,
-    FindTextCommand,
+    ClearTerminalCommand,
+    CopyItemCommand,
+    CreateDirectoryCommand,
+    CreateFileCommand,
+    ExitTerminalCommand,
     FindItemsCommand,
+    FindTextCommand,
+    GetCurrentDirectoryCommand,
+    ListItemsCommand,
     ListProcessesCommand,
-    # StopProcessCommand,
+    MoveItemCommand,
+    ReadFileCommand,
+    RemoveItemCommand,
+    StopProcessCommand,
     SystemInfoCommand,
     TestConnectivityCommand,
-    ClearTerminalCommand,
-    ExitTerminalCommand,
+    WriteFileCommand,
 )
 
-
-COMMAND_REGISTRY: List[BaseCommand] = [
-    # Comandos do "filesystem/"
+COMMAND_REGISTRY: list[BaseCommand] = [
+    # Comandos de filesystem
     ListItemsCommand(),
     RemoveItemCommand(),
     CopyItemCommand(),
     MoveItemCommand(),
     CreateFileCommand(),
     CreateDirectoryCommand(),
-
-    # Comandos de "navigation/"
+    # Comandos de navegação
     ChangeDirectoryCommand(),
     GetCurrentDirectoryCommand(),
-
-    # Comandos de "operations/
+    # Comandos de operações em arquivo
     ReadFileCommand(),
     WriteFileCommand(),
-
-    # Comandos de "search/"
+    # Comandos de busca
     FindTextCommand(),
     FindItemsCommand(),
-
-    # Comandos de "system/"
+    # Comandos de sistema
     ListProcessesCommand(),
-    # StopProcessCommand(),
+    StopProcessCommand(),
     SystemInfoCommand(),
     TestConnectivityCommand(),
-
-    # Comandos de "terminal/"
+    # Comandos de terminal
     ClearTerminalCommand(),
     ExitTerminalCommand(),
 ]
 
-COMMAND_MAP: Dict[str, BaseCommand] = {cmd.name: cmd for cmd in COMMAND_REGISTRY}
+COMMAND_MAP: dict[str, BaseCommand] = {cmd.name: cmd for cmd in COMMAND_REGISTRY}

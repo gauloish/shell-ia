@@ -1,31 +1,27 @@
-import subprocess
+"""Wrapper do comando ``clear`` para limpeza multiplataforma do terminal."""
 
 from rich.console import Console
 
-from shell_ia.state import ShellState
 from shell_ia.core.command import SafeCommand
+from shell_ia.state import ShellState
 from shell_ia.tools.parser import CommandParser
 
 
 class ClearTerminalCommand(SafeCommand):
-    """Implementa o comando 'clear', que limpa a tela do terminal.
-    """
+    """Implementa o comando ``clear`` usando a limpeza nativa do console Rich."""
+
     name = "clear"
 
-    def __init__(self):
-        """Cria o parser para o comando 'clear'.
-        """
+    def __init__(self) -> None:
+        """Configura o parser de argumentos para o comando ``clear``."""
+        super().__init__()
         self.parser = CommandParser(prog=self.name)
 
-    def execute(self, state: ShellState, console: Console):
-        """Limpa a tela do terminal.
+    def execute(self, state: ShellState, console: Console) -> None:
+        """Limpa a tela do terminal de forma portável sem invocar subshell do SO.
 
         Args:
-            state (ShellState): Variável que controla o estado interno do shell.
-            console (Console): Console que irá imprimir a saída do comando.
+            state (ShellState): Estado atual do shell.
+            console (Console): Console Rich cuja tela será limpa.
         """
-        if state.system == "Windows":
-            subprocess.run("cls", shell=True)
-        
-        elif state.system in ("Linux", "Darwin"):
-            subprocess.run(["clear"])
+        console.clear()
