@@ -71,6 +71,18 @@ flowchart LR
 
 ## Instalação
 
+### Uso rápido via `uv tool` / `uvx` (Releases do GitHub)
+
+```bash
+# Instalação global isolada a partir de uma release
+uv tool install git+https://github.com/<usuario>/shell-ia.git@v0.3.0
+
+# Ou execução pontual sem instalação permanente
+uvx --from git+https://github.com/<usuario>/shell-ia.git@v0.3.0 shell-ia
+```
+
+### Instalação local para desenvolvimento
+
 ```bash
 git clone <url-do-repositorio>
 cd shell-ia
