@@ -11,12 +11,13 @@ from shell_ia.core.exceptions import ShellExit
 from shell_ia.state import ShellState
 from shell_ia.tools.executor import CommandExecutor
 from shell_ia.tools.llm_client import LLMClient
+from shell_ia.tools.memory import SessionMemory
 from shell_ia.tools.validator import CommandValidator
 from shell_ia.utils.format import print_error, style_text
 
 
 def start_loop(state: ShellState, console: Console | None = None) -> None:
-    """Inicia o loop interativo do REPL do Shell-IA.
+    """Inicia o loop interativo do REPL do Shell-IA com memória por sessão.
 
     Args:
         state (ShellState): Estado inicializado do shell contendo configurações e CWD.
@@ -55,33 +56,45 @@ def start_loop(state: ShellState, console: Console | None = None) -> None:
     validator = CommandValidator()
     executor = CommandExecutor()
     llm_client = LLMClient(settings=state.settings)
+    memory = SessionMemory.from_settings(state.settings, summarizer=llm_client.summarize)
 
-    while True:
-        try:
-            cwd = state.get_display_cwd()
+    try:
+        while True:
+            try:
+                cwd = state.get_display_cwd()
 
-            prompt_message = FormattedText(
-                [
-                    ("class:prompt.shell", "shell-ia"),
-                    ("class:prompt.separator", ":"),
-                    ("class:prompt.path", f"({cwd})"),
-                    ("class:prompt.dollar", "$ "),
-                ]
-            )
+                prompt_message = FormattedText(
+                    [
+                        ("class:prompt.shell", "shell-ia"),
+                        ("class:prompt.separator", ":"),
+                        ("class:prompt.path", f"({cwd})"),
+                        ("class:prompt.dollar", "$ "),
+                    ]
+                )
 
-            placeholder = FormattedText([("class:placeholder", "Peça ao Shell-IA...")])
+                placeholder = FormattedText([("class:placeholder", "Peça ao Shell-IA...")])
 
-            user_input = session.prompt(
-                prompt_message,
-                placeholder=placeholder,
-            )
+                user_input = session.prompt(
+                    prompt_message,
+                    placeholder=placeholder,
+                )
 
-            executor.execute(state, active_console, validator, llm_client, user_input)
+                executor.execute(
+                    state,
+                    active_console,
+                    validator,
+                    llm_client,
+                    user_input,
+                    memory=memory,
+                )
 
-        except (ShellExit, KeyboardInterrupt, EOFError):
-            break
-        except Exception as exc:  # noqa: BLE001
-            # Proteção de último nível para impedir que falhas inesperadas encerrem a sessão.
-            print_error(active_console, f"Erro inesperado na sessão: {exc}")
+            except (ShellExit, KeyboardInterrupt, EOFError):
+                break
+            except Exception as exc:  # noqa: BLE001
+                # Proteção de último nível para impedir que falhas inesperadas encerrem a sessão.
+                print_error(active_console, f"Erro inesperado na sessão: {exc}")
+    finally:
+        if memory is not None:
+            memory.close(wait=False)
 
     active_console.print(style_text("\nSaindo...", "bold yellow"))

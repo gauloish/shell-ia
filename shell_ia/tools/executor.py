@@ -1,7 +1,7 @@
-"""Despachante central responsável por rotear, validar e executar comandos do Shell-IA."""
+"""Despachante central responsável por rotear, validar, executar e registrar comandos."""
 
 import inspect
-from typing import Any
+from typing import Any, Literal
 
 from rich.console import Console
 from rich.markdown import Markdown
@@ -17,12 +17,13 @@ from shell_ia.state import ShellState
 from shell_ia.utils.format import print_error, print_response, style_text
 
 from .llm_client import LLMClient
+from .memory import ActionRecord, SessionMemory, render_plain_text
 from .parser import CommandParser
 from .validator import CommandValidator
 
 
 class CommandExecutor:
-    """Orquestra o fluxo de interpretação (direto vs. LLM), validação e execução de comandos.
+    """Orquestra o fluxo de interpretação (direto vs. LLM), validação, execução e memória.
 
     Attributes:
         parser (CommandParser): Parser auxiliar usado na tokenização da entrada do usuário.
@@ -39,8 +40,12 @@ class CommandExecutor:
         validator: CommandValidator,
         llm_client: LLMClient,
         user_input: str,
+        memory: SessionMemory | None = None,
     ) -> None:
         """Processa uma linha de entrada do usuário, executando comandos diretos ou via LLM.
+
+        Quando ``memory`` é fornecida, tanto comandos diretos quanto execuções do agente
+        (incluindo saídas limpas truncadas, rejeições e erros) são registrados na sessão.
 
         Args:
             state (ShellState): Estado interno do shell.
@@ -48,6 +53,8 @@ class CommandExecutor:
             validator (CommandValidator): Validador interativo para comandos críticos.
             llm_client (LLMClient): Cliente de tradução de linguagem natural.
             user_input (str): Texto digitado pelo usuário no REPL.
+            memory (SessionMemory | None, optional): Memória da sessão para leitura de
+                contexto e gravação do turno executado. Padrão é ``None``.
         """
         if not user_input.strip():
             return
@@ -72,10 +79,22 @@ class CommandExecutor:
         else:
             run_llm = True
 
+        source: Literal["direct", "llm"] = "llm" if run_llm else "direct"
+        assistant_text: str | None = None
+        recorded_actions: list[ActionRecord] = []
+
         if run_llm:
             try:
-                command_calls = llm_client.get_command_calls(user_input, state=state)
+                if memory is not None:
+                    command_calls = llm_client.get_command_calls(
+                        user_input,
+                        state=state,
+                        memory=memory,
+                    )
+                else:
+                    command_calls = llm_client.get_command_calls(user_input, state=state)
             except LLMToolingResponse as exc:
+                assistant_text = exc.message
                 console.print()
                 print_response(
                     console,
@@ -84,11 +103,21 @@ class CommandExecutor:
                 )
                 state.set_output()
             except LLMToolingError as exc:
+                assistant_text = f"Erro do agente: {exc.message}"
                 print_error(console, exc.message)
                 state.set_output()
 
         for command_call in command_calls:
-            self.call_command(state, console, validator, command_call)
+            action = self.call_command(state, console, validator, command_call)
+            recorded_actions.append(action)
+
+        if memory is not None and (recorded_actions or assistant_text is not None):
+            memory.record_turn(
+                source=source,
+                user_input=user_input,
+                actions=recorded_actions,
+                assistant_text=assistant_text,
+            )
 
         if state.get_output():
             state.reset_output()
@@ -100,8 +129,8 @@ class CommandExecutor:
         console: Console,
         validator: CommandValidator,
         command_call: dict[str, Any],
-    ) -> None:
-        """Valida permissões/argumentos e executa uma chamada individual da allow-list.
+    ) -> ActionRecord:
+        """Valida permissões/argumentos, executa uma chamada da allow-list e retorna seu registro.
 
         Args:
             state (ShellState): Estado interno do shell.
@@ -109,23 +138,34 @@ class CommandExecutor:
             validator (CommandValidator): Validador interativo para comandos críticos.
             command_call (dict[str, Any]): Dicionário contendo ``command_name`` e ``arguments``.
 
+        Returns:
+            ActionRecord: Registro estruturado contendo comando, argumentos, status e saída.
+
         Raises:
             ShellExit: Propagada quando o usuário confirma o encerramento da sessão.
         """
         command_name = str(command_call.get("command_name", "")).strip()
         raw_arguments = command_call.get("arguments")
+        public_arguments: dict[str, Any] = (
+            dict(raw_arguments) if isinstance(raw_arguments, dict) else {}
+        )
 
         command = COMMAND_MAP.get(command_name)
         if not command_name or command is None:
-            print_error(
-                console,
+            error_msg = (
                 f'O comando "{command_name or "<vazio>"}" não está disponível '
-                "na lista de comandos permitidos.",
+                "na lista de comandos permitidos."
             )
+            print_error(console, error_msg)
             state.set_output()
-            return
+            return ActionRecord(
+                command_name=command_name or "<vazio>",
+                arguments=public_arguments,
+                status="error",
+                error=error_msg,
+            )
 
-        arguments: dict[str, Any] = dict(raw_arguments) if isinstance(raw_arguments, dict) else {}
+        arguments: dict[str, Any] = dict(public_arguments)
         arguments["state"] = state
         arguments["console"] = console
 
@@ -133,13 +173,17 @@ class CommandExecutor:
         try:
             inspect.signature(command.execute).bind(**arguments)
         except TypeError as exc:
-            print_error(
-                console,
-                f'Argumentos inválidos para o comando "{command_name}": {exc}',
-            )
+            error_msg = f'Argumentos inválidos para o comando "{command_name}": {exc}'
+            print_error(console, error_msg)
             state.set_output()
-            return
+            return ActionRecord(
+                command_name=command_name,
+                arguments=public_arguments,
+                status="error",
+                error=error_msg,
+            )
 
+        state.start_output_capture()
         try:
             should_execute = True
 
@@ -147,16 +191,49 @@ class CommandExecutor:
                 should_execute = command.validate(validator, **arguments)
                 state.set_output()
 
-            if should_execute:
-                command.execute(**arguments)
+            if not should_execute:
+                state.consume_captured_outputs()
+                return ActionRecord(
+                    command_name=command_name,
+                    arguments=public_arguments,
+                    status="rejected",
+                )
+
+            command.execute(**arguments)
+            captured = state.consume_captured_outputs()
+            plain_output = "\n\n".join(
+                text for item in captured if (text := render_plain_text(item))
+            )
+            return ActionRecord(
+                command_name=command_name,
+                arguments=public_arguments,
+                status="executed",
+                output_excerpt=plain_output,
+            )
         except ShellExit:
+            state.consume_captured_outputs()
             raise
         except ShellIAError as exc:
+            state.consume_captured_outputs()
             print_error(console, exc.message)
             state.set_output()
+            return ActionRecord(
+                command_name=command_name,
+                arguments=public_arguments,
+                status="error",
+                error=exc.message,
+            )
         except Exception as exc:  # noqa: BLE001
-            print_error(console, f'Falha inesperada ao executar "{command_name}": {exc}')
+            state.consume_captured_outputs()
+            error_msg = f'Falha inesperada ao executar "{command_name}": {exc}'
+            print_error(console, error_msg)
             state.set_output()
+            return ActionRecord(
+                command_name=command_name,
+                arguments=public_arguments,
+                status="error",
+                error=error_msg,
+            )
 
     def check_command(self, user_input: str) -> dict[str, Any] | None:
         """Verifica se a entrada corresponde integralmente à sintaxe de um comando direto.

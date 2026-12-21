@@ -40,5 +40,6 @@ class OutputBuffer:
 
         while self.buffer:
             output = self.buffer.popleft()
+            state.record_output_renderable(output)
             console.print()
             console.print(output)

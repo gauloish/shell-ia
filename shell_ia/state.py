@@ -52,6 +52,8 @@ class ShellState:
         """
         self.settings = settings
         self.output = False
+        self._capture_active = False
+        self._captured_outputs: list[object] = []
 
         raw_system = platform.system()
         if raw_system not in SUPPORTED_SYSTEMS:
@@ -279,3 +281,28 @@ class ShellState:
     def reset_output(self) -> None:
         """Reinicia o marcador de saída para a próxima iteração do REPL."""
         self.output = False
+
+    def start_output_capture(self) -> None:
+        """Ativa a gravação temporária de itens impressos pelo ``OutputBuffer``."""
+        self._capture_active = True
+        self._captured_outputs.clear()
+
+    def record_output_renderable(self, renderable: object) -> None:
+        """Armazena um objeto renderizável quando a captura de saída estiver ativa.
+
+        Args:
+            renderable (object): Painel, tabela ou texto impresso pelo comando.
+        """
+        if self._capture_active:
+            self._captured_outputs.append(renderable)
+
+    def consume_captured_outputs(self) -> list[object]:
+        """Encerra a captura atual e retorna todos os objetos acumulados na execução.
+
+        Returns:
+            list[object]: Lista de objetos renderizáveis capturados desde ``start_output_capture``.
+        """
+        captured = list(self._captured_outputs)
+        self._captured_outputs.clear()
+        self._capture_active = False
+        return captured

@@ -1,6 +1,6 @@
 """Fachada agnóstica de provedor para tradução de linguagem natural via Function Calling."""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from shell_ia.config import Settings
 from shell_ia.core.exceptions import (
@@ -12,6 +12,9 @@ from shell_ia.core.registry import COMMAND_MAP
 from shell_ia.state import ShellState
 
 from .providers import LLMProvider, create_provider
+
+if TYPE_CHECKING:
+    from .memory import SessionMemory
 
 
 class LLMClient:
@@ -68,39 +71,51 @@ class LLMClient:
         """
         return self.provider.provider_name if self.provider is not None else None
 
-    def _build_system_instruction(self, state: ShellState | None = None) -> str:
-        """Monta a instrução de sistema enviada ao modelo, incluindo contexto da sessão.
+    def _build_system_instruction(
+        self,
+        state: ShellState | None = None,
+        memory_summary: str = "",
+    ) -> str:
+        """Monta a instrução de sistema enviada ao modelo, incluindo contexto e resumo da sessão.
 
         Args:
             state (ShellState | None, optional): Estado atual do shell para contextualizar
                 diretório de trabalho, ``$HOME`` e sistema operacional. Padrão é ``None``.
+            memory_summary (str, optional): Resumo cumulativo de interações anteriores
+                compactadas pela ``SessionMemory``. Padrão é ``""``.
 
         Returns:
             str: Instrução de sistema formatada.
         """
-        base_instruction = (
+        sections: list[str] = [
             "Você é um parser de comandos de terminal seguro e eficiente. Sua única tarefa "
             "é traduzir a intenção do usuário para chamadas às funções disponíveis. "
             "NUNCA gere ou execute código arbitrário fora das funções declaradas. "
             "Se a intenção não corresponder a nenhuma função disponível, retorne apenas "
             "uma resposta curta, clara e útil em português."
-        )
+        ]
 
-        if state is None:
-            return base_instruction
+        if state is not None:
+            sections.append(
+                "Contexto atual da sessão:\n"
+                f"- Sistema operacional: {state.display_system}\n"
+                f"- Diretório de trabalho atual (CWD): {state.get_display_cwd(short=False)}\n"
+                f"- Diretório raiz permitido (HOME): {state.home}"
+            )
 
-        return (
-            f"{base_instruction}\n\n"
-            f"Contexto atual da sessão:\n"
-            f"- Sistema operacional: {state.display_system}\n"
-            f"- Diretório de trabalho atual (CWD): {state.get_display_cwd(short=False)}\n"
-            f"- Diretório raiz permitido (HOME): {state.home}"
-        )
+        if memory_summary.strip():
+            sections.append(
+                "Resumo cumulativo de interações anteriores desta sessão:\n"
+                f"{memory_summary.strip()}"
+            )
+
+        return "\n\n".join(sections)
 
     def get_command_calls(
         self,
         user_input: str,
         state: ShellState | None = None,
+        memory: "SessionMemory | None" = None,
     ) -> list[dict[str, Any]]:
         """Traduz a entrada em linguagem natural em uma sequência de chamadas de comandos.
 
@@ -108,6 +123,8 @@ class LLMClient:
             user_input (str): Solicitação em texto livre digitada pelo usuário.
             state (ShellState | None, optional): Estado atual do shell usado como contexto.
                 Padrão é ``None``.
+            memory (SessionMemory | None, optional): Memória da sessão contendo resumo
+                cumulativo e turnos recentes. Padrão é ``None``.
 
         Returns:
             list[dict[str, Any]]: Lista ordenada de dicionários com ``command_name`` e
@@ -121,11 +138,19 @@ class LLMClient:
         if self.provider is None:
             raise LLMToolingError(self._init_error or LLM_TOOLING_DEFAULT_MESSAGE)
 
-        system_instruction = self._build_system_instruction(state)
+        memory_summary = ""
+        history = None
+        if memory is not None:
+            snapshot = memory.get_snapshot()
+            memory_summary = snapshot.summary
+            history = memory.build_history_messages() or None
+
+        system_instruction = self._build_system_instruction(state, memory_summary=memory_summary)
         result = self.provider.generate(
             user_input=user_input,
             system_instruction=system_instruction,
             tool_schemas=self.tool_schemas,
+            history=history,
         )
 
         if result.command_calls:
@@ -135,3 +160,21 @@ class LLMClient:
             raise LLMToolingResponse(result.text)
 
         raise LLMToolingError("Desculpe, a IA não conseguiu processar sua solicitação.")
+
+    def summarize(self, prompt: str, system_instruction: str) -> str:
+        """Delega a compactação textual de histórico ao provedor ativo.
+
+        Args:
+            prompt (str): Conteúdo contendo resumo anterior e turnos antigos.
+            system_instruction (str): Diretriz de formato do resumo.
+
+        Returns:
+            str: Resumo atualizado produzido pelo modelo.
+
+        Raises:
+            LLMToolingError: Se nenhum provedor estiver inicializado ou falhar a requisição.
+        """
+        if self.provider is None:
+            raise LLMToolingError(self._init_error or LLM_TOOLING_DEFAULT_MESSAGE)
+
+        return self.provider.summarize(prompt=prompt, system_instruction=system_instruction)
