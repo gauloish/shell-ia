@@ -15,6 +15,7 @@ Em vez de gerar e executar strings arbitrárias em um subshell do sistema operac
 ## Funcionalidades
 
 - **Suporte multi-provedor via adaptadores nativos:** escolha explícita entre **Google Gemini** (`google-genai`), **OpenAI** (`openai`, incluindo endpoints compatíveis como Ollama e OpenRouter via `LLM_BASE_URL`) e **Anthropic** (`anthropic`), com *lazy import* para manter o startup da CLI rápido.
+- **Memória por sessão com compactação assíncrona:** registra de forma transparente tanto comandos diretos quanto execuções do agente em uma janela deslizante dos últimos $K$ turnos (com captura limpa sem ANSI e truncamento por orçamento de saída), compactando lotes antigos progressiva e cumulativamente em background sem bloquear o REPL.
 - **Modo híbrido (direto + linguagem natural):** comandos com sintaxe reconhecida executam imediatamente sem latência de rede; entradas em texto livre são encaminhadas ao provedor de LLM configurado para tradução em sequência de chamadas de ferramentas.
 - **Execução controlada em sandbox:** operações de escrita, movimentação e exclusão são restritas ao diretório `$HOME` do usuário, bloqueando modificações externas e a remoção da própria raiz `$HOME`.
 - **Confirmação *human-in-the-loop*:** todo comando crítico (`NotSafeCommand`) exibe os caminhos resolvidos ou prévia do conteúdo com destaque de sintaxe antes de solicitar confirmação explícita.
@@ -141,6 +142,12 @@ LLM_MODEL=llama3.2
 | `SHELL_IA_CACHE_TTL` | Não | `300` | Tempo de expiração (em segundos) do cache de tamanho de diretórios no `ls -l` |
 | `SHELL_IA_MAX_SCAN_ITEMS` | Não | `50000` | Limite máximo de itens percorridos por diretório no `ls -l` |
 | `SHELL_IA_MAX_SCAN_DEPTH` | Não | `16` | Profundidade máxima de subdiretórios analisados no `ls -l` |
+| `SHELL_IA_MEMORY_ENABLED` | Não | `true` | Habilita ou desabilita a memória contextual por sessão |
+| `SHELL_IA_MEMORY_MAX_TURNS` | Não | `10` | Quantidade `K` de turnos recentes mantidos na janela deslizante |
+| `SHELL_IA_MEMORY_MAX_OUTPUT_CHARS` | Não | `1500` | Limite máximo de caracteres capturados por saída de comando |
+| `SHELL_IA_MEMORY_COMPACTION_ENABLED` | Não | `true` | Habilita compactação assíncrona progressiva de turnos antigos |
+| `SHELL_IA_MEMORY_COMPACTION_BATCH_SIZE` | Não | `5` | Turnos excedentes acumulados para disparar um lote de compactação |
+| `SHELL_IA_MEMORY_MAX_SUMMARY_CHARS` | Não | `2000` | Limite máximo de caracteres do resumo cumulativo da sessão |
 
 ---
 
@@ -248,6 +255,7 @@ shell-ia/
 │   │   ├── buffer.py
 │   │   ├── executor.py
 │   │   ├── llm_client.py
+│   │   ├── memory.py
 │   │   ├── parser.py
 │   │   ├── validator.py
 │   │   └── providers/
