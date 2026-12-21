@@ -11,6 +11,7 @@ from shell_ia.wrappers import (
     FindItemsCommand,
     FindTextCommand,
     GetCurrentDirectoryCommand,
+    HelpCommand,
     ListItemsCommand,
     ListProcessesCommand,
     MoveItemCommand,
@@ -47,6 +48,7 @@ COMMAND_REGISTRY: list[BaseCommand] = [
     # Comandos de terminal
     ClearTerminalCommand(),
     ExitTerminalCommand(),
+    HelpCommand(),
 ]
 
 COMMAND_MAP: dict[str, BaseCommand] = {cmd.name: cmd for cmd in COMMAND_REGISTRY}

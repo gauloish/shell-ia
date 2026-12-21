@@ -22,6 +22,7 @@ class CreateFileCommand(NotSafeCommand):
     """Implementa o comando ``touch`` para criar ou atualizar o timestamp de um arquivo."""
 
     name = "touch"
+    category = "Arquivos"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``touch``."""
@@ -98,6 +99,7 @@ class CreateDirectoryCommand(NotSafeCommand):
     """Implementa o comando ``mkdir`` para criar diretórios (incluindo diretórios pais)."""
 
     name = "mkdir"
+    category = "Arquivos"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``mkdir``."""

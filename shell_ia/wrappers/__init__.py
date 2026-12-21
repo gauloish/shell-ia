@@ -29,6 +29,7 @@ from .system import (
 from .terminal import (
     ClearTerminalCommand,
     ExitTerminalCommand,
+    HelpCommand,
 )
 
 __all__ = [
@@ -41,6 +42,7 @@ __all__ = [
     "FindItemsCommand",
     "FindTextCommand",
     "GetCurrentDirectoryCommand",
+    "HelpCommand",
     "ListItemsCommand",
     "ListProcessesCommand",
     "MoveItemCommand",

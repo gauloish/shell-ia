@@ -11,6 +11,7 @@ class ChangeDirectoryCommand(SafeCommand):
     """Implementa o comando ``cd`` para alterar o diretório de trabalho atual do shell."""
 
     name = "cd"
+    category = "Navegação"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``cd``."""

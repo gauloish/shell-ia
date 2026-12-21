@@ -22,6 +22,7 @@ class FindItemsCommand(SafeCommand):
     """Implementa o comando ``find`` buscando itens por padrão glob em um diretório."""
 
     name = "find"
+    category = "Busca"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``find``."""

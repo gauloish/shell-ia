@@ -57,10 +57,12 @@ class BaseCommand:
 
     Attributes:
         name (str): Nome único do comando utilizado tanto no modo CLI quanto como tool do LLM.
+        category (str): Categoria funcional exibida na listagem do comando ``help``.
         parser (CommandParser): Parser de argumentos para o modo de comando direto.
     """
 
     name: str = "default_command_name"
+    category: str = "Geral"
 
     def __init__(self) -> None:
         """Inicializa o parser padrão do comando."""

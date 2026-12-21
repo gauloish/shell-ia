@@ -23,6 +23,7 @@ class StopProcessCommand(NotSafeCommand):
     """Implementa o comando ``kill`` do padrão POSIX com proteções adicionais de segurança."""
 
     name = "kill"
+    category = "Sistema"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``kill``."""

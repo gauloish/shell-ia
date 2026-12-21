@@ -22,6 +22,7 @@ class RemoveItemCommand(NotSafeCommand):
     """Implementa o comando ``rm`` para remover arquivos, links simbólicos e diretórios."""
 
     name = "rm"
+    category = "Arquivos"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``rm``."""

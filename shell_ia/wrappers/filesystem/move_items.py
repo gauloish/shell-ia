@@ -23,6 +23,7 @@ class MoveItemCommand(NotSafeCommand):
     """Implementa o comando ``mv`` para mover ou renomear arquivos e diretórios na sandbox."""
 
     name = "mv"
+    category = "Arquivos"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``mv``."""

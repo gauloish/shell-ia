@@ -15,6 +15,7 @@ class ExitTerminalCommand(NotSafeCommand):
     """Implementa o comando ``exit`` para encerrar a sessão interativa do Shell-IA."""
 
     name = "exit"
+    category = "Terminal"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``exit``."""

@@ -17,6 +17,7 @@ class SystemInfoCommand(SafeCommand):
     """Implementa o comando ``info`` exibindo metadados do SO, CPU e memória RAM."""
 
     name = "info"
+    category = "Sistema"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``info``."""

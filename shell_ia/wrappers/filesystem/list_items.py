@@ -107,6 +107,7 @@ class ListItemsCommand(SafeCommand):
     """Implementa o comando ``ls`` simulando listagem simples e detalhada (``-a``, ``-l``)."""
 
     name = "ls"
+    category = "Arquivos"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``ls``."""

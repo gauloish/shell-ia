@@ -23,6 +23,7 @@ class CopyItemCommand(NotSafeCommand):
     """Implementa o comando ``cp`` para copiar arquivos ou diretórios para um destino."""
 
     name = "cp"
+    category = "Arquivos"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``cp``."""

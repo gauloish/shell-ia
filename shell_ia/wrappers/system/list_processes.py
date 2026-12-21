@@ -16,6 +16,7 @@ class ListProcessesCommand(SafeCommand):
     """Implementa o comando ``ps`` listando processos ativos ordenados por uso de CPU."""
 
     name = "ps"
+    category = "Sistema"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``ps``."""

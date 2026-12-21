@@ -24,6 +24,7 @@ class TestConnectivityCommand(SafeCommand):
 
     __test__ = False
     name = "ping"
+    category = "Sistema"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``ping``."""

@@ -11,6 +11,7 @@ class ClearTerminalCommand(SafeCommand):
     """Implementa o comando ``clear`` usando a limpeza nativa do console Rich."""
 
     name = "clear"
+    category = "Terminal"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``clear``."""

@@ -25,6 +25,7 @@ class WriteFileCommand(NotSafeCommand):
     """Implementa o comando ``write`` para sobrescrever ou anexar texto em arquivos."""
 
     name = "write"
+    category = "Operações"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``write``."""

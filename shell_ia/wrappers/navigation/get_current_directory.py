@@ -13,6 +13,7 @@ class GetCurrentDirectoryCommand(SafeCommand):
     """Implementa o comando ``pwd`` do padrão POSIX."""
 
     name = "pwd"
+    category = "Navegação"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``pwd``."""

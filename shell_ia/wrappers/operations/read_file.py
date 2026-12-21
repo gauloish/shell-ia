@@ -25,6 +25,7 @@ class ReadFileCommand(SafeCommand):
     """Implementa o comando ``read`` (equivalente a ``cat``) com syntax highlighting."""
 
     name = "read"
+    category = "Operações"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``read``."""

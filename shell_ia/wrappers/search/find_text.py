@@ -26,6 +26,7 @@ class FindTextCommand(SafeCommand):
     """Implementa o comando ``grep`` buscando expressões regulares em arquivos de texto."""
 
     name = "grep"
+    category = "Busca"
 
     def __init__(self) -> None:
         """Configura o parser de argumentos para o comando ``grep``."""
