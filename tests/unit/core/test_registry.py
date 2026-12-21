@@ -3,7 +3,19 @@
 from shell_ia.core.command import NotSafeCommand, SafeCommand
 from shell_ia.core.registry import COMMAND_MAP, COMMAND_REGISTRY
 
-EXPECTED_SAFE_COMMANDS = {"ls", "cd", "pwd", "read", "find", "grep", "ps", "info", "ping", "clear"}
+EXPECTED_SAFE_COMMANDS = {
+    "ls",
+    "cd",
+    "pwd",
+    "read",
+    "find",
+    "grep",
+    "ps",
+    "info",
+    "ping",
+    "clear",
+    "help",
+}
 EXPECTED_NOT_SAFE_COMMANDS = {"rm", "cp", "mv", "touch", "mkdir", "write", "kill", "exit"}
 
 
@@ -28,6 +40,7 @@ def test_registry_security_classification_and_tool_schemas() -> None:
 
         schema = command.get_tool_schema()
         assert schema["name"] == name
+        assert command.category != "Geral"
         assert isinstance(schema["description"], str) and schema["description"]
         assert schema["parameters"]["type"] == "object"
         assert "properties" in schema["parameters"]

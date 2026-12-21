@@ -136,3 +136,43 @@ def test_llm_client_injects_memory_summary_history_and_delegates_summarize(
     uninitialized = LLMClient(settings=None, provider=None)
     with pytest.raises(LLMToolingError):
         uninitialized.summarize("prompt", "sys")
+
+
+@pytest.mark.parametrize(
+    ("raw_model_reply", "expected_decision"),
+    [
+        ("APPROVE", "approve"),
+        ("approve.", "approve"),
+        ("REJECT", "reject"),
+        ("REJECT!", "reject"),
+        ("AMBIGUOUS", "ambiguous"),
+        ("talvez sim", "ambiguous"),
+        ("   ", "ambiguous"),
+    ],
+)
+def test_llm_client_classify_confirmation_is_fail_closed(
+    raw_model_reply: str,
+    expected_decision: str,
+) -> None:
+    """``classify_confirmation`` só aprova em ``APPROVE`` explícito e falha como ``ambiguous``."""
+    stub = StubProvider()
+    stub.summary_reply = raw_model_reply
+    client = LLMClient(provider=stub)
+
+    assert client.classify_confirmation("Remover pasta?", "pode ir") == expected_decision
+
+
+def test_llm_client_classify_confirmation_handles_errors_empty_and_uninitialized() -> None:
+    """Sem provedor, com resposta vazia ou erro no provedor, retorna ``ambiguous``."""
+    uninitialized = LLMClient(settings=None, provider=None)
+    assert uninitialized.classify_confirmation("Apagar?", "pode apagar") == "ambiguous"
+
+    stub = StubProvider()
+    client = LLMClient(provider=stub)
+    assert client.classify_confirmation("Apagar?", "   ") == "ambiguous"
+
+    def raise_error(prompt: str, system_instruction: str) -> str:
+        raise RuntimeError("timeout")
+
+    stub.summarize = raise_error  # type: ignore[method-assign]
+    assert client.classify_confirmation("Apagar?", "sim, com certeza") == "ambiguous"

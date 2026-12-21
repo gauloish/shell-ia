@@ -84,9 +84,12 @@ def test_start_loop_executes_inputs_recovers_from_unexpected_error_and_exits(
         def summarize(self, prompt: str, system_instruction: str) -> str:
             return "- resumo"
 
+        def classify_confirmation(self, question: str, user_response: str) -> str:
+            return "ambiguous"
+
     monkeypatch.setattr(repl, "PromptSession", FakeSession)
     monkeypatch.setattr(repl, "CommandExecutor", FakeExecutor)
-    monkeypatch.setattr(repl, "CommandValidator", lambda: object())
+    monkeypatch.setattr(repl, "CommandValidator", lambda classifier=None: object())
     monkeypatch.setattr(repl, "LLMClient", lambda settings=None: FakeLLM())
 
     repl.start_loop(sandbox_state, console=recording_console)
@@ -118,8 +121,11 @@ def test_start_loop_exits_gracefully_on_interrupt_or_eof(
         def summarize(self, prompt: str, system_instruction: str) -> str:
             return "- resumo"
 
+        def classify_confirmation(self, question: str, user_response: str) -> str:
+            return "ambiguous"
+
     monkeypatch.setattr(repl, "PromptSession", InterruptSession)
-    monkeypatch.setattr(repl, "CommandValidator", lambda: object())
+    monkeypatch.setattr(repl, "CommandValidator", lambda classifier=None: object())
     monkeypatch.setattr(repl, "LLMClient", lambda settings=None: FakeLLM())
 
     repl.start_loop(sandbox_state, console=recording_console)

@@ -68,3 +68,68 @@ def test_validator_cancels_cleanly_on_interrupt_or_eof(
     monkeypatch.setattr(validator.session, "prompt", raise_interrupt)
 
     assert validator.validate(recording_console, "Confirmar?") is False
+
+
+def test_validator_uses_fast_path_without_calling_llm_classifier(
+    recording_console: Console,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Respostas diretas (``sim``/``não``) não devem acionar o classificador semântico."""
+    classifier_calls: list[tuple[str, str]] = []
+
+    def guard_classifier(question: str, reply: str) -> str:
+        classifier_calls.append((question, reply))
+        return "ambiguous"
+
+    validator = CommandValidator(classifier=guard_classifier)  # type: ignore[arg-type]
+    monkeypatch.setattr(validator.session, "prompt", lambda **kwargs: "sim")
+    assert validator.validate(recording_console, "Remover arquivo?") is True
+    assert classifier_calls == []
+
+    monkeypatch.setattr(validator.session, "prompt", lambda **kwargs: "não")
+    assert validator.validate(recording_console, "Remover arquivo?") is False
+    assert classifier_calls == []
+
+
+def test_validator_accepts_and_rejects_natural_language_via_classifier(
+    recording_console: Console,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Frases livres devem delegar ao classificador semântico para aprovação ou recusa."""
+    received: list[tuple[str, str]] = []
+
+    def approve_classifier(question: str, reply: str) -> str:
+        received.append((question, reply))
+        return "approve"
+
+    validator_ok = CommandValidator(classifier=approve_classifier)  # type: ignore[arg-type]
+    monkeypatch.setattr(validator_ok.session, "prompt", lambda **kwargs: "pode mandar ver!")
+    assert validator_ok.validate(recording_console, "Criar diretório?") is True
+    assert received == [("Criar diretório?", "pode mandar ver!")]
+
+    validator_no = CommandValidator(classifier=lambda q, r: "reject")
+    monkeypatch.setattr(validator_no.session, "prompt", lambda **kwargs: "melhor cancelar isso")
+    assert validator_no.validate(recording_console, "Apagar arquivo?") is False
+
+
+def test_validator_reprompts_on_ambiguous_or_failing_classifier(
+    recording_console: Console,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Respostas ambíguas ou exceções no classificador são *fail-closed* e repetem o prompt."""
+    answers = iter(["acho que sim?", "sei lá", "não"])
+    call_count = 0
+
+    def flaky_classifier(question: str, reply: str) -> str:
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return "ambiguous"
+        raise RuntimeError("falha de rede")
+
+    validator = CommandValidator(classifier=flaky_classifier)  # type: ignore[arg-type]
+    monkeypatch.setattr(validator.session, "prompt", lambda **kwargs: next(answers))
+
+    assert validator.validate(recording_console, "Remover diretório?") is False
+    assert call_count == 2
+    assert "Resposta ambígua" in recording_console.export_text()

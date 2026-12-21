@@ -26,6 +26,7 @@ _ENV_VARS_TO_CLEAR = (
     "SHELL_IA_MEMORY_COMPACTION_ENABLED",
     "SHELL_IA_MEMORY_COMPACTION_BATCH_SIZE",
     "SHELL_IA_MEMORY_MAX_SUMMARY_CHARS",
+    "SHELL_IA_LLM_VALIDATION_ENABLED",
 )
 
 
@@ -225,6 +226,7 @@ def test_load_settings_memory_defaults_and_validation(monkeypatch: pytest.Monkey
     assert defaults.shell_ia_memory_compaction_enabled is True
     assert defaults.shell_ia_memory_compaction_batch_size == 5
     assert defaults.shell_ia_memory_max_summary_chars == 2000
+    assert defaults.shell_ia_llm_validation_enabled is True
 
     monkeypatch.setenv("SHELL_IA_MEMORY_MAX_TURNS", "0")
     monkeypatch.setenv("SHELL_IA_MEMORY_MAX_OUTPUT_CHARS", "50")

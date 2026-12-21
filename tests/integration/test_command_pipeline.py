@@ -174,3 +174,46 @@ def test_end_to_end_session_memory_with_direct_commands_and_async_compaction(
         assert "conteúdo lembrado" in recording_console.export_text()
     finally:
         memory.close(wait=True)
+
+
+@pytest.mark.integration
+def test_end_to_end_help_and_natural_language_confirmation_flow(
+    sandbox_state: ShellState,
+    recording_console: Console,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Testa execução direta de ``help`` e confirmação natural *fail-closed* via LLM."""
+    from shell_ia.tools.validator import CommandValidator
+
+    provider = StubProvider(
+        provider_name="openai",
+        model="gpt-4o-mini",
+        result=ProviderResult(command_calls=[CommandCall("mkdir", {"path": "confirmado"})]),
+    )
+    llm_client = LLMClient(provider=provider)
+    executor = CommandExecutor()
+
+    # 1. Executa help geral e help detalhado diretamente.
+    validator = CommandValidator(classifier=llm_client.classify_confirmation)
+    executor.execute(sandbox_state, recording_console, validator, llm_client, "help")
+    executor.execute(sandbox_state, recording_console, validator, llm_client, "help mkdir")
+    help_output = recording_console.export_text()
+    assert "Comandos Disponíveis no Shell-IA" in help_output
+    assert "Ajuda: mkdir" in help_output
+
+    # 2. IA sugere mkdir; usuário responde primeiro de forma ambígua e depois aprova em texto livre.
+    replies = iter(["não sei bem...", "pode criar sim!"])
+    verdicts = iter(["AMBIGUOUS", "APPROVE"])
+    monkeypatch.setattr(validator.session, "prompt", lambda **kwargs: next(replies))
+    monkeypatch.setattr(provider, "summarize", lambda prompt, system_instruction: next(verdicts))
+
+    executor.execute(
+        sandbox_state,
+        recording_console,
+        validator,
+        llm_client,
+        "crie a pasta confirmado",
+    )
+
+    assert (sandbox_state.home / "confirmado").is_dir()
+    assert "Resposta ambígua" in recording_console.export_text()

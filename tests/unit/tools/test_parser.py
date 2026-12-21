@@ -57,6 +57,8 @@ def test_tokenize_handles_quotes_and_unbalanced_quotes() -> None:
         ("info", [], {}),
         ("clear", [], {}),
         ("exit", [], {}),
+        ("help", [], {"command_name": None}),
+        ("help", ["grep"], {"command_name": "grep"}),
     ],
 )
 def test_direct_cli_parsing_across_all_registered_commands(
