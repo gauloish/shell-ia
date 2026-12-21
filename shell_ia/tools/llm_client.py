@@ -1,10 +1,6 @@
-"""Cliente de integração com a API Google Gemini para Function Calling."""
+"""Fachada agnóstica de provedor para tradução de linguagem natural via Function Calling."""
 
 from typing import Any
-
-from google import genai
-from google.genai import types
-from google.genai.errors import APIError
 
 from shell_ia.config import Settings
 from shell_ia.core.exceptions import (
@@ -15,78 +11,69 @@ from shell_ia.core.exceptions import (
 from shell_ia.core.registry import COMMAND_MAP
 from shell_ia.state import ShellState
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+from .providers import LLMProvider, create_provider
 
 
 class LLMClient:
-    """Traduz intenções em linguagem natural para chamadas estruturadas de comandos do shell.
+    """Orquestra schemas de ferramentas, contexto da sessão e delegação ao provedor de LLM.
 
-    Constrói declarações tipadas via ``google.genai.types.FunctionDeclaration`` a partir
-    dos comandos registrados em ``COMMAND_MAP`` e desabilita a execução automática de
-    funções (AFC) para preservar o fluxo de validação e sandbox do Shell-IA.
+    Desacopla o restante do Shell-IA dos SDKs específicos (``google-genai``, ``openai``
+    e ``anthropic``), delegando as chamadas ao adaptador que implementa ``LLMProvider``.
 
     Attributes:
-        model (str): Identificador do modelo Gemini utilizado nas requisições.
-        tool_declarations (list[types.FunctionDeclaration]): Declarações das tools disponíveis.
-        client (genai.Client | None): Instância autenticada do SDK ``google-genai``.
+        tool_schemas (list[dict[str, Any]]): Schemas JSON das ferramentas registradas.
+        provider (LLMProvider | None): Adaptador ativo responsável pela comunicação com o LLM.
     """
 
-    def __init__(self, settings: Settings | None = None) -> None:
-        """Inicializa as declarações de ferramentas e o cliente da API Gemini.
+    def __init__(
+        self,
+        settings: Settings | None = None,
+        provider: LLMProvider | None = None,
+    ) -> None:
+        """Inicializa os schemas das ferramentas e o adaptador do provedor configurado.
 
         Args:
-            settings (Settings | None, optional): Configurações validadas da aplicação.
-                Quando omitidas, tenta inicializar ``genai.Client()`` a partir do ambiente.
+            settings (Settings | None, optional): Configurações validadas usadas pela fábrica
+                ``create_provider`` quando ``provider`` não é injetado diretamente.
+            provider (LLMProvider | None, optional): Adaptador pré-construído (útil em testes
+                ou injeção customizada). Padrão é ``None``.
         """
-        self.model = settings.gemini_model if settings is not None else DEFAULT_MODEL
-        self.tool_declarations: list[types.FunctionDeclaration] = self._build_tool_declarations()
-        self.client: genai.Client | None = None
+        self.tool_schemas: list[dict[str, Any]] = [
+            command.get_tool_schema() for command in COMMAND_MAP.values()
+        ]
+        self.provider: LLMProvider | None = provider
         self._init_error: str | None = None
 
-        try:
-            if settings is not None:
-                self.client = genai.Client(api_key=settings.gemini_api_key.get_secret_value())
-            else:
-                self.client = genai.Client()
-        except Exception as exc:  # noqa: BLE001
-            self._init_error = f"{LLM_TOOLING_DEFAULT_MESSAGE}: {exc}"
+        if self.provider is None and settings is not None:
+            try:
+                self.provider = create_provider(settings)
+            except Exception as exc:  # noqa: BLE001
+                self._init_error = f"{LLM_TOOLING_DEFAULT_MESSAGE}: {exc}"
 
-    def _build_tool_declarations(self) -> list[types.FunctionDeclaration]:
-        """Converte os schemas de ``COMMAND_MAP`` em ``types.FunctionDeclaration``.
+    @property
+    def model(self) -> str | None:
+        """Retorna o identificador do modelo configurado no provedor ativo.
 
         Returns:
-            list[types.FunctionDeclaration]: Lista de declarações compatíveis com ``google-genai``.
+            str | None: Nome do modelo ou ``None`` se nenhum provedor estiver inicializado.
         """
-        declarations: list[types.FunctionDeclaration] = []
+        return self.provider.model if self.provider is not None else None
 
-        for command in COMMAND_MAP.values():
-            schema = command.get_tool_schema()
-            parameters = schema.get("parameters") or {}
-            properties = parameters.get("properties") or {}
+    @property
+    def provider_name(self) -> str | None:
+        """Retorna o identificador do provedor ativo (``gemini``, ``openai`` ou ``anthropic``).
 
-            # Evita enviar parameters_json_schema vazio para funções sem parâmetros.
-            if properties:
-                declaration = types.FunctionDeclaration(
-                    name=schema["name"],
-                    description=schema.get("description", ""),
-                    parameters_json_schema=parameters,
-                )
-            else:
-                declaration = types.FunctionDeclaration(
-                    name=schema["name"],
-                    description=schema.get("description", ""),
-                )
-
-            declarations.append(declaration)
-
-        return declarations
+        Returns:
+            str | None: Nome do provedor ou ``None`` se não inicializado.
+        """
+        return self.provider.provider_name if self.provider is not None else None
 
     def _build_system_instruction(self, state: ShellState | None = None) -> str:
         """Monta a instrução de sistema enviada ao modelo, incluindo contexto da sessão.
 
         Args:
             state (ShellState | None, optional): Estado atual do shell para contextualizar
-                diretório de trabalho e sistema operacional. Padrão é ``None``.
+                diretório de trabalho, ``$HOME`` e sistema operacional. Padrão é ``None``.
 
         Returns:
             str: Instrução de sistema formatada.
@@ -123,52 +110,28 @@ class LLMClient:
                 Padrão é ``None``.
 
         Returns:
-            list[dict[str, Any]]: Lista ordenada de dicionários contendo ``command_name``
-            e ``arguments`` prontos para o ``CommandExecutor``.
+            list[dict[str, Any]]: Lista ordenada de dicionários com ``command_name`` e
+            ``arguments`` prontos para o ``CommandExecutor``.
 
         Raises:
-            LLMToolingError: Se o cliente não estiver inicializado, houver erro na API
-                Gemini, falha de rede ou resposta vazia.
-            LLMToolingResponse: Se o modelo responder em linguagem natural sem acionar tools.
+            LLMToolingError: Se nenhum provedor estiver inicializado, houver erro na API/rede
+                ou o modelo retornar resposta vazia.
+            LLMToolingResponse: Se o modelo responder em texto livre sem acionar ferramentas.
         """
-        if self.client is None:
+        if self.provider is None:
             raise LLMToolingError(self._init_error or LLM_TOOLING_DEFAULT_MESSAGE)
 
-        config = types.GenerateContentConfig(
-            system_instruction=self._build_system_instruction(state),
-            tools=[types.Tool(function_declarations=self.tool_declarations)],
-            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+        system_instruction = self._build_system_instruction(state)
+        result = self.provider.generate(
+            user_input=user_input,
+            system_instruction=system_instruction,
+            tool_schemas=self.tool_schemas,
         )
 
-        try:
-            response = self.client.models.generate_content(
-                model=self.model,
-                contents=user_input,
-                config=config,
-            )
-        except APIError as exc:
-            raise LLMToolingError(f"Erro na API Gemini: {exc}") from exc
-        except Exception as exc:
-            raise LLMToolingError(f"Erro de rede/conexão durante a requisição: {exc}") from exc
+        if result.command_calls:
+            return [call.to_dict() for call in result.command_calls]
 
-        if response.function_calls:
-            command_calls: list[dict[str, Any]] = []
-
-            for command_call in response.function_calls:
-                if not command_call.name:
-                    continue
-
-                command_calls.append(
-                    {
-                        "command_name": command_call.name,
-                        "arguments": dict(command_call.args or {}),
-                    }
-                )
-
-            if command_calls:
-                return command_calls
-
-        if response.text:
-            raise LLMToolingResponse(response.text)
+        if result.text:
+            raise LLMToolingResponse(result.text)
 
         raise LLMToolingError("Desculpe, a IA não conseguiu processar sua solicitação.")
