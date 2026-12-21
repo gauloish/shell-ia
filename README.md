@@ -250,6 +250,7 @@ O `Makefile` centraliza as tarefas recorrentes de desenvolvimento executadas via
 shell-ia/
 ├── .env.example
 ├── .gitignore
+├── .python-version
 ├── LICENSE
 ├── Makefile
 ├── pyproject.toml
