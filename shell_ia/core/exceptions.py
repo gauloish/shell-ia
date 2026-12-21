@@ -15,7 +15,7 @@ DIRECTORY_EXISTS_DEFAULT_MESSAGE = "O diretório {} já existe"
 PROCESS_NOT_FOUND_DEFAULT_MESSAGE = 'Processo com PID "{}" não encontrado'
 TIMEOUT_EXPIRED_DEFAULT_MESSAGE = "Tempo de espera de {} expirou"
 HOST_WITHOUT_RESPONSE_DEFAULT_MESSAGE = 'O host "{}" não respondeu'
-LLM_TOOLING_DEFAULT_MESSAGE = "Cliente Gemini não inicializado. Chave API ausente ou inválida"
+LLM_TOOLING_DEFAULT_MESSAGE = "Cliente LLM não inicializado. Chave de API ausente ou inválida"
 
 
 class ShellIAError(Exception):
