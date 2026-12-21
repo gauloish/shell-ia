@@ -1,6 +1,6 @@
 # Shell-IA
 
-Shell interativo escrito em Python que combina execução direta de comandos de terminal com tradução de linguagem natural via **Google Gemini Function Calling**, operando sob uma arquitetura de **sandbox** ancorada em `$HOME` e confirmação explícita do usuário para operações críticas.
+Shell interativo escrito em Python que combina execução direta de comandos de terminal com tradução de linguagem natural via **Function Calling** (com suporte explícito a **Google Gemini**, **OpenAI** e **Anthropic**), operando sob uma arquitetura de **sandbox** ancorada em `$HOME` e confirmação explícita do usuário para operações críticas.
 
 ---
 
@@ -14,27 +14,29 @@ Em vez de gerar e executar strings arbitrárias em um subshell do sistema operac
 
 ## Funcionalidades
 
-- **Modo híbrido (direto + linguagem natural):** comandos com sintaxe reconhecida executam imediatamente sem latência de rede; entradas em texto livre são encaminhadas ao modelo Gemini para tradução em sequência de chamadas de ferramentas.
+- **Suporte multi-provedor via adaptadores nativos:** escolha explícita entre **Google Gemini** (`google-genai`), **OpenAI** (`openai`, incluindo endpoints compatíveis como Ollama e OpenRouter via `LLM_BASE_URL`) e **Anthropic** (`anthropic`), com *lazy import* para manter o startup da CLI rápido.
+- **Modo híbrido (direto + linguagem natural):** comandos com sintaxe reconhecida executam imediatamente sem latência de rede; entradas em texto livre são encaminhadas ao provedor de LLM configurado para tradução em sequência de chamadas de ferramentas.
 - **Execução controlada em sandbox:** operações de escrita, movimentação e exclusão são restritas ao diretório `$HOME` do usuário, bloqueando modificações externas e a remoção da própria raiz `$HOME`.
 - **Confirmação *human-in-the-loop*:** todo comando crítico (`NotSafeCommand`) exibe os caminhos resolvidos ou prévia do conteúdo com destaque de sintaxe antes de solicitar confirmação explícita.
 - **Interface de terminal rica:** histórico persistente e auto-sugestão via `prompt_toolkit`, com tabelas, painéis e syntax highlighting renderizados com `rich`.
-- **Configuração tipada de ambiente:** validação antecipada na inicialização com `pydantic-settings` e `python-dotenv`, protegendo credenciais com `SecretStr`.
+- **Configuração tipada de ambiente:** validação antecipada na inicialização com `pydantic-settings` e `python-dotenv`, exigindo apenas a chave do provedor ativo e protegendo credenciais com `SecretStr`.
 - **Multiplataforma:** suporte a Linux, macOS e Windows.
 
 ---
 
 ## Arquitetura e Segurança
 
-O projeto separa interface interativa, estado/sandbox, camada de interpretação (parser e LLM) e wrappers de sistema operacional:
+O projeto separa interface interativa, estado/sandbox, camada de interpretação (parser, fachada `LLMClient` e adaptadores em `shell_ia/tools/providers/`) e wrappers de sistema operacional:
 
 ```mermaid
 flowchart LR
     A(["Loop REPL"]) --> B["Entrada do Usuário"]
     B --> C{"Comando Direto Válido?"}
     C -- "Sim" --> E["CommandExecutor"]
-    C -- "Não" --> D["LLMClient (Gemini)"]
-    D -- "Function Calls" --> E
-    D -- "Texto Livre" --> I["Exibição no Console"]
+    C -- "Não" --> D["LLMClient"]
+    D --> P["LLMProvider Adapter (Gemini / OpenAI / Anthropic)"]
+    P -- "CommandCalls" --> E
+    P -- "Texto Livre" --> I["Exibição no Console"]
     E --> F{"Comando Seguro?"}
     F -- "Sim" --> H["Execução do Wrapper"]
     F -- "Não" --> G{"Usuário Confirma?"}
@@ -48,7 +50,7 @@ flowchart LR
 
 1. **Bloqueio de superusuário:** o shell recusa iniciar sob `root` (Linux/macOS) ou Administrador (Windows).
 2. **Allow-list de ferramentas:** apenas comandos registrados em `shell_ia/core/registry.py` podem ser invocados; os argumentos gerados pelo LLM são validados contra a assinatura real de cada comando antes da execução.
-3. **Desabilitação de Automatic Function Calling (AFC):** o SDK `google-genai` é configurado com `AutomaticFunctionCallingConfig(disable=True)`, garantindo que o modelo nunca invoque código localmente sem passar pelo executor e pela confirmação humana.
+3. **Execução exclusivamente mediada pelo Executor:** nenhum provedor executa ferramentas localmente de forma autônoma (no Gemini, `AutomaticFunctionCallingConfig(disable=True)` é imposto explicitamente); toda chamada passa pelo executor e pela confirmação humana.
 4. **Restrição de escopo (`$HOME`):** comandos mutáveis verificam se origem e destino pertencem ao diretório `$HOME` e bloqueiam a exclusão ou movimentação da própria raiz `$HOME`. Links simbólicos são removidos com `unlink()` sem destruir o destino apontado.
 5. **Prevenção de injeção de comandos:** não há execução via `shell=True`. O comando `ping` invoca `subprocess.run` exclusivamente com lista de argumentos e valida previamente o hostname e a contagem de pacotes.
 
@@ -58,7 +60,10 @@ flowchart LR
 
 - **Python 3.12+**
 - **[uv](https://docs.astral.sh/uv/)** para gerenciamento de dependências e ambientes virtuais
-- **Chave de API do Google Gemini**, obtida no [Google AI Studio](https://aistudio.google.com/)
+- **Chave de API** de um dos provedores suportados:
+  - [Google AI Studio](https://aistudio.google.com/) (`gemini`)
+  - [OpenAI Platform](https://platform.openai.com/api-keys) (`openai`) — ou servidor local OpenAI-compatible como Ollama
+  - [Anthropic Console](https://console.anthropic.com/) (`anthropic`)
 - *(Opcional)* **GNU Make** para utilizar os atalhos definidos no `Makefile`
 
 ---
@@ -75,7 +80,7 @@ make install
 # uv sync
 ```
 
-Crie o arquivo `.env` a partir do template versionado e informe sua `GEMINI_API_KEY`:
+Crie o arquivo `.env` a partir do template versionado e configure o provedor desejado:
 
 ```bash
 cp .env.example .env
@@ -87,10 +92,49 @@ cp .env.example .env
 
 As configurações são carregadas em `shell_ia/config.py` com `pydantic-settings` e `python-dotenv`. Variáveis já exportadas no ambiente do sistema têm precedência sobre o arquivo `.env`.
 
+### Provedores e Modelos Padrão
+
+| `LLM_PROVIDER` | SDK Oficial | Chave Obrigatória | Modelo Padrão (`LLM_MODEL` vazio) |
+| :--- | :--- | :--- | :--- |
+| `gemini` *(padrão)* | `google-genai` | `GEMINI_API_KEY` | `gemini-2.5-flash` |
+| `openai` | `openai` | `OPENAI_API_KEY` *(opcional se `LLM_BASE_URL` estiver definida)* | `gpt-4o-mini` |
+| `anthropic` | `anthropic` | `ANTHROPIC_API_KEY` | `claude-sonnet-4-5` |
+
+### Exemplos de `.env`
+
+```dotenv
+# Exemplo 1: Google Gemini (padrão)
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=sua-chave-gemini
+
+# Exemplo 2: OpenAI
+LLM_PROVIDER=openai
+LLM_MODEL=gpt-4o-mini
+OPENAI_API_KEY=sua-chave-openai
+
+# Exemplo 3: Anthropic Claude
+LLM_PROVIDER=anthropic
+LLM_MODEL=claude-sonnet-4-5
+ANTHROPIC_API_KEY=sua-chave-anthropic
+
+# Exemplo 4: Ollama local (via adaptador OpenAI-compatible)
+LLM_PROVIDER=openai
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_MODEL=llama3.2
+```
+
+### Tabela Completa de Variáveis
+
 | Variável | Obrigatória | Padrão | Descrição |
 | :--- | :---: | :--- | :--- |
-| `GEMINI_API_KEY` | Sim | — | Chave de autenticação da API Google Gemini |
-| `GEMINI_MODEL` | Não | `gemini-2.5-flash` | Modelo Gemini utilizado na tradução de intenções |
+| `LLM_PROVIDER` | Não | `gemini` | Provedor ativo: `gemini`, `openai` ou `anthropic` |
+| `LLM_MODEL` | Não | Padrão do provedor | Identificador do modelo (mantém retrocompatibilidade com `GEMINI_MODEL` para `gemini`) |
+| `GEMINI_API_KEY` | Se `gemini` | — | Chave de autenticação da API Google Gemini |
+| `OPENAI_API_KEY` | Se `openai` sem `LLM_BASE_URL` | — | Chave de autenticação da API OpenAI |
+| `ANTHROPIC_API_KEY` | Se `anthropic` | — | Chave de autenticação da API Anthropic |
+| `LLM_BASE_URL` | Não | — | Endpoint customizado para provedores compatíveis com OpenAI (ex.: Ollama, OpenRouter) |
+| `LLM_MAX_TOKENS` | Não | `1024` | Limite máximo de tokens de saída gerados pelo LLM |
+| `LLM_TIMEOUT` | Não | `30.0` | Tempo limite HTTP (em segundos) para chamadas ao LLM |
 | `SHELL_IA_HISTORY_FILE` | Não | `~/.shell_ia_history` | Caminho do arquivo de histórico do REPL |
 | `SHELL_IA_PING_TIMEOUT` | Não | `30` | Tempo limite em segundos para o comando `ping` |
 | `SHELL_IA_MAX_FILE_SIZE_MB` | Não | `5` | Tamanho máximo (em MB) de arquivos lidos por `read` e `grep` |
@@ -170,9 +214,12 @@ O `Makefile` centraliza as tarefas recorrentes de desenvolvimento executadas via
 | `make lint-fix` | Aplica correções automáticas seguras com Ruff |
 | `make format` | Formata código-fonte e testes com Ruff |
 | `make format-check` | Verifica conformidade de formatação sem alterar arquivos |
-| `make test` | Executa a suíte de testes automatizados com pytest |
-| `make check` | Executa o pipeline completo (`lint` + `format-check` + `test`) |
-| `make clean` | Remove caches locais (`.ruff_cache`, `.pytest_cache`, `__pycache__`, `build`, `dist`) |
+| `make test` | Executa toda a suíte de testes automatizados com pytest |
+| `make test-unit` | Executa apenas os testes unitários (`tests/unit`) |
+| `make test-integration` | Executa apenas os testes de integração (`tests/integration`) |
+| `make test-cov` | Executa os testes com relatório de cobertura (meta mínima: 85%) |
+| `make check` | Executa o pipeline completo (`lint` + `format-check` + `test-cov`) |
+| `make clean` | Remove caches locais (`.ruff_cache`, `.pytest_cache`, `.coverage`, `__pycache__`, `build`, `dist`) |
 
 ---
 
@@ -202,7 +249,13 @@ shell-ia/
 │   │   ├── executor.py
 │   │   ├── llm_client.py
 │   │   ├── parser.py
-│   │   └── validator.py
+│   │   ├── validator.py
+│   │   └── providers/
+│   │       ├── __init__.py
+│   │       ├── anthropic.py
+│   │       ├── base.py
+│   │       ├── gemini.py
+│   │       └── openai.py
 │   ├── utils/
 │   │   └── format.py
 │   └── wrappers/
@@ -214,10 +267,18 @@ shell-ia/
 │       └── terminal/
 └── tests/
     ├── conftest.py
-    ├── test_config.py
-    ├── test_state.py
-    ├── test_tools.py
-    └── test_wrappers.py
+    ├── integration/
+    │   └── test_command_pipeline.py
+    └── unit/
+        ├── test_config.py
+        ├── test_exceptions.py
+        ├── test_format.py
+        ├── test_main_and_repl.py
+        ├── test_state.py
+        ├── core/
+        ├── tools/
+        │   └── providers/
+        └── wrappers/
 ```
 
 ---
