@@ -9,7 +9,7 @@ from rich.console import Console
 
 from shell_ia.config import LLMProviderName, Settings
 from shell_ia.state import ShellState
-from shell_ia.tools.providers.base import CommandCall, ProviderResult
+from shell_ia.tools.providers.base import CommandCall, LLMProvider, ProviderResult
 
 
 class StubValidator:
@@ -49,8 +49,8 @@ class StubValidator:
         return self.answer
 
 
-class StubProvider:
-    """Provedor LLM determinístico que implementa o protocolo ``LLMProvider`` em memória.
+class StubProvider(LLMProvider):
+    """Provedor LLM determinístico que implementa ``LLMProvider`` em memória.
 
     Attributes:
         provider_name (str): Nome simulado do provedor.

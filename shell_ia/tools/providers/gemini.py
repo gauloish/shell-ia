@@ -4,10 +4,10 @@ from typing import Any
 
 from shell_ia.core.exceptions import LLMToolingError
 
-from .base import CommandCall, ProviderResult
+from .base import CommandCall, LLMProvider, ProviderResult
 
 
-class GeminiProvider:
+class GeminiProvider(LLMProvider):
     """Implementa ``LLMProvider`` utilizando o SDK oficial ``google-genai``.
 
     O SDK é importado sob demanda (lazy import) para evitar overhead na

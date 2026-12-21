@@ -5,10 +5,10 @@ from typing import Any
 
 from shell_ia.core.exceptions import LLMToolingError
 
-from .base import CommandCall, ProviderResult
+from .base import CommandCall, LLMProvider, ProviderResult
 
 
-class OpenAIProvider:
+class OpenAIProvider(LLMProvider):
     """Implementa ``LLMProvider`` utilizando o SDK oficial ``openai``.
 
     Suporta a API oficial da OpenAI e qualquer endpoint compatível com o contrato

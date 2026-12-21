@@ -4,10 +4,10 @@ from typing import Any
 
 from shell_ia.core.exceptions import LLMToolingError
 
-from .base import CommandCall, ProviderResult
+from .base import CommandCall, LLMProvider, ProviderResult
 
 
-class AnthropicProvider:
+class AnthropicProvider(LLMProvider):
     """Implementa ``LLMProvider`` utilizando o SDK oficial ``anthropic``.
 
     Attributes:

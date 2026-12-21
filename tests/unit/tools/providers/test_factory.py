@@ -10,6 +10,7 @@ from shell_ia.core.exceptions import ConfigurationError
 from shell_ia.tools.providers import (
     AnthropicProvider,
     GeminiProvider,
+    LLMProvider,
     OpenAIProvider,
     create_provider,
 )
@@ -21,6 +22,7 @@ def test_create_provider_instantiates_gemini_openai_and_anthropic(
     """Verifica que a fábrica cria o adaptador concreto correto para cada provedor suportado."""
     gemini = create_provider(make_settings(provider="gemini"))
     assert isinstance(gemini, GeminiProvider)
+    assert isinstance(gemini, LLMProvider)
     assert gemini.provider_name == "gemini"
     assert gemini.model == "gemini-2.5-flash"
 
@@ -32,14 +34,29 @@ def test_create_provider_instantiates_gemini_openai_and_anthropic(
         )
     )
     assert isinstance(openai_provider, OpenAIProvider)
+    assert isinstance(openai_provider, LLMProvider)
     assert openai_provider.provider_name == "openai"
     assert openai_provider.model == "llama3.2"
     assert openai_provider.base_url == "http://localhost:11434/v1"
 
     anthropic_provider = create_provider(make_settings(provider="anthropic"))
     assert isinstance(anthropic_provider, AnthropicProvider)
+    assert isinstance(anthropic_provider, LLMProvider)
     assert anthropic_provider.provider_name == "anthropic"
     assert anthropic_provider.model == "claude-sonnet-4-5"
+
+
+def test_llm_provider_abc_prevents_incomplete_instantiation() -> None:
+    """``LLMProvider`` como ABC impede instanciação direta ou de subclasses sem ``generate()``."""
+    with pytest.raises(TypeError):
+        LLMProvider()  # type: ignore[abstract]
+
+    class IncompleteProvider(LLMProvider):
+        provider_name = "incompleto"
+        model = "teste"
+
+    with pytest.raises(TypeError):
+        IncompleteProvider()  # type: ignore[abstract]
 
 
 def test_create_provider_rejects_unknown_provider_and_missing_keys() -> None:

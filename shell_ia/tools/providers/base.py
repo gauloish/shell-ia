@@ -1,7 +1,8 @@
 """Contratos e modelos tipados para os adaptadores de provedores de LLM."""
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -41,8 +42,8 @@ class ProviderResult:
     text: str | None = None
 
 
-class LLMProvider(Protocol):
-    """Protocolo que todos os adaptadores de provedores de LLM devem implementar.
+class LLMProvider(ABC):
+    """Classe base abstrata que define o contrato obrigatório dos adaptadores de LLM.
 
     Attributes:
         provider_name (str): Identificador do provedor (``gemini``, ``openai`` ou ``anthropic``).
@@ -52,6 +53,7 @@ class LLMProvider(Protocol):
     provider_name: str
     model: str
 
+    @abstractmethod
     def generate(
         self,
         user_input: str,
@@ -71,4 +73,3 @@ class LLMProvider(Protocol):
         Raises:
             LLMToolingError: Se ocorrer erro de autenticação, API, rede ou resposta inválida.
         """
-        ...
