@@ -2,7 +2,20 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
+
+
+@dataclass(frozen=True)
+class ConversationMessage:
+    """Representa uma mensagem histórica canônica independente do provedor de LLM.
+
+    Attributes:
+        role (Literal["user", "assistant"]): Papel do autor da mensagem no histórico.
+        content (str): Conteúdo textual da mensagem.
+    """
+
+    role: Literal["user", "assistant"]
+    content: str
 
 
 @dataclass(frozen=True)
@@ -59,6 +72,7 @@ class LLMProvider(ABC):
         user_input: str,
         system_instruction: str,
         tool_schemas: list[dict[str, Any]],
+        history: list[ConversationMessage] | None = None,
     ) -> ProviderResult:
         """Traduz a entrada do usuário em chamadas de ferramentas ou resposta textual.
 
@@ -66,10 +80,27 @@ class LLMProvider(ABC):
             user_input (str): Solicitação em linguagem natural digitada no REPL.
             system_instruction (str): Instrução de sistema com regras e contexto da sessão.
             tool_schemas (list[dict[str, Any]]): Schemas JSON das ferramentas disponíveis.
+            history (list[ConversationMessage] | None, optional): Histórico recente da sessão
+                em formato multi-turno. Padrão é ``None``.
 
         Returns:
             ProviderResult: Resultado estruturado contendo chamadas de comandos ou texto livre.
 
         Raises:
             LLMToolingError: Se ocorrer erro de autenticação, API, rede ou resposta inválida.
+        """
+
+    @abstractmethod
+    def summarize(self, prompt: str, system_instruction: str) -> str:
+        """Executa uma geração textual pura (sem ferramentas) para compactação de memória.
+
+        Args:
+            prompt (str): Conteúdo a ser resumido (resumo anterior + lote de turnos antigos).
+            system_instruction (str): Instrução definindo o formato conciso do resumo.
+
+        Returns:
+            str: Texto resumido produzido pelo modelo.
+
+        Raises:
+            LLMToolingError: Se ocorrer erro de API, rede ou resposta textual vazia.
         """

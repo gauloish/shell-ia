@@ -4,7 +4,7 @@ from typing import Any
 
 from shell_ia.core.exceptions import LLMToolingError
 
-from .base import CommandCall, LLMProvider, ProviderResult
+from .base import CommandCall, ConversationMessage, LLMProvider, ProviderResult
 
 
 class AnthropicProvider(LLMProvider):
@@ -89,6 +89,7 @@ class AnthropicProvider(LLMProvider):
         user_input: str,
         system_instruction: str,
         tool_schemas: list[dict[str, Any]],
+        history: list[ConversationMessage] | None = None,
     ) -> ProviderResult:
         """Envia a solicitação à Anthropic Messages API e normaliza blocos ``tool_use``/``text``.
 
@@ -96,6 +97,8 @@ class AnthropicProvider(LLMProvider):
             user_input (str): Texto livre digitado pelo usuário.
             system_instruction (str): Instrução de sistema com regras e contexto.
             tool_schemas (list[dict[str, Any]]): Schemas JSON das ferramentas disponíveis.
+            history (list[ConversationMessage] | None, optional): Histórico recente da sessão.
+                Padrão é ``None``.
 
         Returns:
             ProviderResult: Chamadas estruturadas ou texto concatenado retornado pelo modelo.
@@ -106,6 +109,10 @@ class AnthropicProvider(LLMProvider):
         from anthropic import APIError
 
         tools = self._build_tools(tool_schemas)
+        messages: list[dict[str, str]] = []
+        if history:
+            messages.extend({"role": msg.role, "content": msg.content} for msg in history)
+        messages.append({"role": "user", "content": user_input})
 
         try:
             response = self.client.messages.create(
@@ -113,7 +120,7 @@ class AnthropicProvider(LLMProvider):
                 max_tokens=self.max_tokens,
                 system=system_instruction,
                 tools=tools,
-                messages=[{"role": "user", "content": user_input}],
+                messages=messages,
             )
         except APIError as exc:
             raise LLMToolingError(f"Erro na API Anthropic: {exc}") from exc
@@ -144,3 +151,44 @@ class AnthropicProvider(LLMProvider):
 
         combined_text = "\n\n".join(text_blocks) if text_blocks else None
         return ProviderResult(text=combined_text)
+
+    def summarize(self, prompt: str, system_instruction: str) -> str:
+        """Gera um resumo textual puro via Anthropic Messages API sem ferramentas.
+
+        Args:
+            prompt (str): Texto contendo resumo anterior e turnos a compactar.
+            system_instruction (str): Diretriz de formato do resumo.
+
+        Returns:
+            str: Resumo textual produzido pelo modelo.
+
+        Raises:
+            LLMToolingError: Em caso de erro da API, rede ou resposta vazia.
+        """
+        from anthropic import APIError
+
+        try:
+            response = self.client.messages.create(
+                model=self.model,
+                max_tokens=self.max_tokens,
+                system=system_instruction,
+                messages=[{"role": "user", "content": prompt}],
+            )
+        except APIError as exc:
+            raise LLMToolingError(f"Erro na API Anthropic ao compactar memória: {exc}") from exc
+        except Exception as exc:
+            raise LLMToolingError(
+                f"Erro de rede/conexão durante a compactação Anthropic: {exc}"
+            ) from exc
+
+        text_blocks = [
+            block.text.strip()
+            for block in (getattr(response, "content", None) or [])
+            if getattr(block, "type", None) == "text"
+            and isinstance(getattr(block, "text", None), str)
+            and block.text.strip()
+        ]
+        combined = "\n\n".join(text_blocks)
+        if not combined:
+            raise LLMToolingError("Resposta vazia da Anthropic durante compactação de memória.")
+        return combined

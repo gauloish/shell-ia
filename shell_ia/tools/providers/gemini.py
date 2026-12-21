@@ -4,7 +4,7 @@ from typing import Any
 
 from shell_ia.core.exceptions import LLMToolingError
 
-from .base import CommandCall, LLMProvider, ProviderResult
+from .base import CommandCall, ConversationMessage, LLMProvider, ProviderResult
 
 
 class GeminiProvider(LLMProvider):
@@ -90,11 +90,47 @@ class GeminiProvider(LLMProvider):
 
         return declarations
 
+    def _build_contents(
+        self,
+        user_input: str,
+        history: list[ConversationMessage] | None,
+    ) -> Any:
+        """Monta o payload ``contents`` multi-turno para a API Gemini.
+
+        Args:
+            user_input (str): Entrada atual do usuário.
+            history (list[ConversationMessage] | None): Mensagens históricas recentes.
+
+        Returns:
+            Any: String simples quando não há histórico ou lista de ``types.Content``.
+        """
+        if not history:
+            return user_input
+
+        contents: list[Any] = []
+        for msg in history:
+            role = "model" if msg.role == "assistant" else "user"
+            contents.append(
+                self._types.Content(
+                    role=role,
+                    parts=[self._types.Part(text=msg.content)],
+                )
+            )
+
+        contents.append(
+            self._types.Content(
+                role="user",
+                parts=[self._types.Part(text=user_input)],
+            )
+        )
+        return contents
+
     def generate(
         self,
         user_input: str,
         system_instruction: str,
         tool_schemas: list[dict[str, Any]],
+        history: list[ConversationMessage] | None = None,
     ) -> ProviderResult:
         """Envia a solicitação ao modelo Gemini com AFC explicitamente desabilitado.
 
@@ -102,6 +138,8 @@ class GeminiProvider(LLMProvider):
             user_input (str): Texto livre digitado pelo usuário.
             system_instruction (str): Instrução de sistema com regras e contexto.
             tool_schemas (list[dict[str, Any]]): Schemas JSON das ferramentas disponíveis.
+            history (list[ConversationMessage] | None, optional): Histórico recente da sessão.
+                Padrão é ``None``.
 
         Returns:
             ProviderResult: Chamadas estruturadas ou texto retornado pelo modelo.
@@ -117,11 +155,12 @@ class GeminiProvider(LLMProvider):
             tools=[self._types.Tool(function_declarations=declarations)],
             automatic_function_calling=self._types.AutomaticFunctionCallingConfig(disable=True),
         )
+        contents = self._build_contents(user_input, history)
 
         try:
             response = self.client.models.generate_content(
                 model=self.model,
-                contents=user_input,
+                contents=contents,
                 config=config,
             )
         except APIError as exc:
@@ -148,3 +187,38 @@ class GeminiProvider(LLMProvider):
 
         text = response.text.strip() if isinstance(response.text, str) else None
         return ProviderResult(text=text or None)
+
+    def summarize(self, prompt: str, system_instruction: str) -> str:
+        """Gera um resumo textual puro sem declarar ferramentas ao Gemini.
+
+        Args:
+            prompt (str): Texto contendo resumo anterior e turnos a compactar.
+            system_instruction (str): Diretriz de formato do resumo.
+
+        Returns:
+            str: Resumo textual produzido pelo modelo.
+
+        Raises:
+            LLMToolingError: Em caso de erro da API, rede ou resposta vazia.
+        """
+        from google.genai.errors import APIError
+
+        config = self._types.GenerateContentConfig(system_instruction=system_instruction)
+
+        try:
+            response = self.client.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=config,
+            )
+        except APIError as exc:
+            raise LLMToolingError(f"Erro na API Gemini ao compactar memória: {exc}") from exc
+        except Exception as exc:
+            raise LLMToolingError(
+                f"Erro de rede/conexão durante a compactação Gemini: {exc}"
+            ) from exc
+
+        text = response.text.strip() if isinstance(response.text, str) else ""
+        if not text:
+            raise LLMToolingError("Resposta vazia do Gemini durante compactação de memória.")
+        return text

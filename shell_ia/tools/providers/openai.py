@@ -5,7 +5,7 @@ from typing import Any
 
 from shell_ia.core.exceptions import LLMToolingError
 
-from .base import CommandCall, LLMProvider, ProviderResult
+from .base import CommandCall, ConversationMessage, LLMProvider, ProviderResult
 
 
 class OpenAIProvider(LLMProvider):
@@ -138,6 +138,7 @@ class OpenAIProvider(LLMProvider):
         user_input: str,
         system_instruction: str,
         tool_schemas: list[dict[str, Any]],
+        history: list[ConversationMessage] | None = None,
     ) -> ProviderResult:
         """Envia a solicitação ao endpoint Chat Completions da OpenAI.
 
@@ -145,6 +146,8 @@ class OpenAIProvider(LLMProvider):
             user_input (str): Texto livre digitado pelo usuário.
             system_instruction (str): Instrução de sistema com regras e contexto.
             tool_schemas (list[dict[str, Any]]): Schemas JSON das ferramentas disponíveis.
+            history (list[ConversationMessage] | None, optional): Histórico recente da sessão.
+                Padrão é ``None``.
 
         Returns:
             ProviderResult: Chamadas estruturadas ou texto retornado pelo modelo.
@@ -155,14 +158,15 @@ class OpenAIProvider(LLMProvider):
         from openai import APIError
 
         tools = self._build_tools(tool_schemas)
+        messages: list[dict[str, str]] = [{"role": "system", "content": system_instruction}]
+        if history:
+            messages.extend({"role": msg.role, "content": msg.content} for msg in history)
+        messages.append({"role": "user", "content": user_input})
 
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
-                messages=[
-                    {"role": "system", "content": system_instruction},
-                    {"role": "user", "content": user_input},
-                ],
+                messages=messages,
                 tools=tools,
                 tool_choice="auto",
                 max_tokens=self.max_tokens,
@@ -196,3 +200,41 @@ class OpenAIProvider(LLMProvider):
         content = getattr(message, "content", None)
         text = content.strip() if isinstance(content, str) else None
         return ProviderResult(text=text or None)
+
+    def summarize(self, prompt: str, system_instruction: str) -> str:
+        """Gera um resumo textual puro via Chat Completions sem ferramentas.
+
+        Args:
+            prompt (str): Texto contendo resumo anterior e turnos a compactar.
+            system_instruction (str): Diretriz de formato do resumo.
+
+        Returns:
+            str: Resumo textual produzido pelo modelo.
+
+        Raises:
+            LLMToolingError: Em caso de erro da API, rede ou resposta vazia.
+        """
+        from openai import APIError
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": system_instruction},
+                    {"role": "user", "content": prompt},
+                ],
+                max_tokens=self.max_tokens,
+            )
+        except APIError as exc:
+            raise LLMToolingError(f"Erro na API OpenAI ao compactar memória: {exc}") from exc
+        except Exception as exc:
+            raise LLMToolingError(
+                f"Erro de rede/conexão durante a compactação OpenAI: {exc}"
+            ) from exc
+
+        choices = getattr(response, "choices", None) or []
+        content = getattr(choices[0].message, "content", None) if choices else None
+        text = content.strip() if isinstance(content, str) else ""
+        if not text:
+            raise LLMToolingError("Resposta vazia da OpenAI durante compactação de memória.")
+        return text

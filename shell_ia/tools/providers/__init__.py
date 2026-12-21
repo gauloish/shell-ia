@@ -4,7 +4,7 @@ from shell_ia.config import Settings
 from shell_ia.core.exceptions import ConfigurationError
 
 from .anthropic import AnthropicProvider
-from .base import CommandCall, LLMProvider, ProviderResult
+from .base import CommandCall, ConversationMessage, LLMProvider, ProviderResult
 from .gemini import GeminiProvider
 from .openai import OpenAIProvider
 
@@ -61,6 +61,7 @@ def create_provider(settings: Settings) -> LLMProvider:
 __all__ = [
     "AnthropicProvider",
     "CommandCall",
+    "ConversationMessage",
     "GeminiProvider",
     "LLMProvider",
     "OpenAIProvider",
