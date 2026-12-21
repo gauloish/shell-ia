@@ -34,12 +34,12 @@ def test_find_supports_recursive_metacharacters_empty_and_errors(
     assert "interno.txt" not in out_shallow
 
     # Recursivo encontra ambos.
-    console_rec = Console(record=True, width=120, force_terminal=False)
+    console_rec = Console(record=True, width=240, force_terminal=False)
     cmd.execute(sandbox_state, console_rec, "*.txt", str(sandbox_state.home), recursive=True)
     assert "interno.txt" in console_rec.export_text()
 
     # Sem resultados exibe mensagem amigável.
-    console_empty = Console(record=True, width=120, force_terminal=False)
+    console_empty = Console(record=True, width=240, force_terminal=False)
     cmd.execute(sandbox_state, console_empty, "*.naoexiste", str(sandbox_state.home))
     assert "Nenhum item correspondente" in console_empty.export_text()
 
@@ -87,14 +87,14 @@ def test_grep_searches_recursively_single_file_long_lines_and_skips_binary_or_la
     assert "gigante.txt" not in out
 
     # Busca em arquivo único com linha longa aplica truncamento com [...].
-    console_long = Console(record=True, width=120, force_terminal=False)
+    console_long = Console(record=True, width=240, force_terminal=False)
     cmd.execute(sandbox_state, console_long, "ALVO_IMPORTANTE", str(text_file))
     long_out = console_long.export_text()
     assert "ALVO_IMPORTANTE" in long_out
     assert "[...]" in long_out
 
     # Padrão ausente exibe mensagem informativa.
-    console_none = Console(record=True, width=120, force_terminal=False)
+    console_none = Console(record=True, width=240, force_terminal=False)
     cmd.execute(sandbox_state, console_none, "PADRAO_INEXISTENTE", str(text_file))
     assert "não foi encontrado" in console_none.export_text()
 

@@ -248,7 +248,7 @@ def recording_console() -> Console:
     Returns:
         Console: Console Rich configurado para captura textual determinística.
     """
-    return Console(record=True, width=120, force_terminal=False)
+    return Console(record=True, width=240, force_terminal=False)
 
 
 __all__ = [

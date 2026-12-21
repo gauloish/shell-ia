@@ -89,7 +89,7 @@ def test_ls_simple_hidden_symlinks_and_detailed_modes(
     assert ".oculto" not in simple_out
 
     # Modo detalhado com ocultos inclui .oculto, "." e "..", além dos tamanhos calculados.
-    console_detailed = Console(record=True, width=120, force_terminal=False)
+    console_detailed = Console(record=True, width=240, force_terminal=False)
     cmd.execute(sandbox_state, console_detailed, str(workspace), detailed=True, show_hidden=True)
     detailed_out = console_detailed.export_text()
     assert ".oculto" in detailed_out

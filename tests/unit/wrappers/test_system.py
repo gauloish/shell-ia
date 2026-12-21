@@ -100,19 +100,24 @@ def test_system_info_handles_present_and_missing_cpu_metrics(
     recording_console: Console,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Valida exibição com ``cpu_freq`` preenchido e com ``cpu_freq``/``cpu_count`` ausentes."""
-    monkeypatch.setattr(psutil, "cpu_freq", lambda: SimpleNamespace(current=3600.0))
+    """Valida exibição com ``cpu_freq`` preenchido, ``None`` e ausente no módulo ``psutil``."""
+    monkeypatch.setattr(psutil, "cpu_freq", lambda: SimpleNamespace(current=3600.0), raising=False)
     monkeypatch.setattr(psutil, "cpu_count", lambda logical=True: 8)
     SystemInfoCommand().execute(sandbox_state, recording_console)
     output_ok = recording_console.export_text()
     assert "3600 MHz" in output_ok
     assert "8" in output_ok
 
-    console_na = Console(record=True, width=120, force_terminal=False)
-    monkeypatch.setattr(psutil, "cpu_freq", lambda: None)
+    console_na = Console(record=True, width=240, force_terminal=False)
+    monkeypatch.setattr(psutil, "cpu_freq", lambda: None, raising=False)
     monkeypatch.setattr(psutil, "cpu_count", lambda logical=True: None)
     SystemInfoCommand().execute(sandbox_state, console_na)
     assert "N/A" in console_na.export_text()
+
+    console_no_attr = Console(record=True, width=240, force_terminal=False)
+    monkeypatch.delattr(psutil, "cpu_freq", raising=False)
+    SystemInfoCommand().execute(sandbox_state, console_no_attr)
+    assert "N/A" in console_no_attr.export_text()
 
 
 def test_ping_handles_success_failure_timeout_windows_posix_and_validation(
