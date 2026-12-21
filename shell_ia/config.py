@@ -44,6 +44,12 @@ class Settings(BaseSettings):
         shell_ia_cache_ttl (int): Tempo de vida em segundos do cache de tamanho de diretórios.
         shell_ia_max_scan_items (int): Máximo de itens analisados por diretório no ``ls -l``.
         shell_ia_max_scan_depth (int): Profundidade máxima da varredura de diretórios no ``ls -l``.
+        shell_ia_memory_enabled (bool): Habilita ou desabilita a memória por sessão.
+        shell_ia_memory_max_turns (int): Tamanho ``K`` da janela deslizante de turnos recentes.
+        shell_ia_memory_max_output_chars (int): Limite de caracteres capturados por saída.
+        shell_ia_memory_compaction_enabled (bool): Habilita compactação assíncrona progressiva.
+        shell_ia_memory_compaction_batch_size (int): Turnos excedentes para disparar compactação.
+        shell_ia_memory_max_summary_chars (int): Limite de caracteres do resumo cumulativo.
     """
 
     model_config = SettingsConfigDict(
@@ -120,6 +126,34 @@ class Settings(BaseSettings):
         default=16,
         ge=1,
         description="Profundidade máxima percorrida ao calcular tamanho de diretórios.",
+    )
+    shell_ia_memory_enabled: bool = Field(
+        default=True,
+        description="Habilita ou desabilita a memória contextual da sessão.",
+    )
+    shell_ia_memory_max_turns: int = Field(
+        default=10,
+        ge=1,
+        description="Quantidade K de turnos recentes mantidos na janela deslizante.",
+    )
+    shell_ia_memory_max_output_chars: int = Field(
+        default=1500,
+        ge=100,
+        description="Limite máximo de caracteres capturados por saída de comando.",
+    )
+    shell_ia_memory_compaction_enabled: bool = Field(
+        default=True,
+        description="Habilita compactação assíncrona progressiva de turnos antigos.",
+    )
+    shell_ia_memory_compaction_batch_size: int = Field(
+        default=5,
+        ge=1,
+        description="Turnos excedentes acumulados para disparar um lote de compactação.",
+    )
+    shell_ia_memory_max_summary_chars: int = Field(
+        default=2000,
+        ge=200,
+        description="Limite máximo de caracteres do resumo cumulativo da sessão.",
     )
 
     @field_validator("llm_provider", mode="before")
