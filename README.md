@@ -18,7 +18,7 @@ Em vez de gerar e executar strings arbitrárias em um subshell do sistema operac
 - **Memória por sessão com compactação assíncrona:** registra de forma transparente tanto comandos diretos quanto execuções do agente em uma janela deslizante dos últimos $K$ turnos (com captura limpa sem ANSI e truncamento por orçamento de saída), compactando lotes antigos progressiva e cumulativamente em background sem bloquear o REPL.
 - **Modo híbrido (direto + linguagem natural):** comandos com sintaxe reconhecida executam imediatamente sem latência de rede; entradas em texto livre são encaminhadas ao provedor de LLM configurado para tradução em sequência de chamadas de ferramentas.
 - **Execução controlada em sandbox:** operações de escrita, movimentação e exclusão são restritas ao diretório `$HOME` do usuário, bloqueando modificações externas e a remoção da própria raiz `$HOME`.
-- **Confirmação *human-in-the-loop*:** todo comando crítico (`NotSafeCommand`) exibe os caminhos resolvidos ou prévia do conteúdo com destaque de sintaxe antes de solicitar confirmação explícita.
+- **Confirmação *human-in-the-loop* inteligente:** todo comando crítico (`NotSafeCommand`) exibe os caminhos resolvidos ou prévia do conteúdo com destaque de sintaxe antes de solicitar confirmação explícita — com *fast-path* local para `"Sim"`/`"Não"` e interpretação semântica *fail-closed* via LLM para respostas em linguagem natural (reperguntando em caso de ambiguidade).
 - **Interface de terminal rica:** histórico persistente e auto-sugestão via `prompt_toolkit`, com tabelas, painéis e syntax highlighting renderizados com `rich`.
 - **Configuração tipada de ambiente:** validação antecipada na inicialização com `pydantic-settings` e `python-dotenv`, exigindo apenas a chave do provedor ativo e protegendo credenciais com `SecretStr`.
 - **Multiplataforma:** suporte a Linux, macOS e Windows.
@@ -75,10 +75,10 @@ flowchart LR
 
 ```bash
 # Instalação global isolada a partir de uma release
-uv tool install git+https://github.com/<usuario>/shell-ia.git@v0.3.0
+uv tool install git+https://github.com/<usuario>/shell-ia.git@v0.4.0
 
 # Ou execução pontual sem instalação permanente
-uvx --from git+https://github.com/<usuario>/shell-ia.git@v0.3.0 shell-ia
+uvx --from git+https://github.com/<usuario>/shell-ia.git@v0.4.0 shell-ia
 ```
 
 ### Instalação local para desenvolvimento
@@ -160,6 +160,7 @@ LLM_MODEL=llama3.2
 | `SHELL_IA_MEMORY_COMPACTION_ENABLED` | Não | `true` | Habilita compactação assíncrona progressiva de turnos antigos |
 | `SHELL_IA_MEMORY_COMPACTION_BATCH_SIZE` | Não | `5` | Turnos excedentes acumulados para disparar um lote de compactação |
 | `SHELL_IA_MEMORY_MAX_SUMMARY_CHARS` | Não | `2000` | Limite máximo de caracteres do resumo cumulativo da sessão |
+| `SHELL_IA_LLM_VALIDATION_ENABLED` | Não | `true` | Habilita interpretação via LLM para respostas livres de confirmação (*fail-closed*) |
 
 ---
 
@@ -216,6 +217,7 @@ shell-ia:(~)$ teste a conectividade com google.com enviando 2 pacotes
 | `info` | Sistema | Seguro | Exibe informações do sistema operacional, CPU e memória RAM |
 | `clear` | Terminal | Seguro | Limpa a tela do terminal |
 | `exit` | Terminal | Crítico | Encerra a sessão interativa do Shell-IA |
+| `help [command_name]` | Terminal | Seguro | Lista todos os comandos disponíveis ou exibe detalhes e parâmetros de um comando |
 
 ---
 
