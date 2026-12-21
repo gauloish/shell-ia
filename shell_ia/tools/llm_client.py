@@ -1,6 +1,6 @@
 """Fachada agnóstica de provedor para tradução de linguagem natural via Function Calling."""
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from shell_ia.config import Settings
 from shell_ia.core.exceptions import (
@@ -15,6 +15,17 @@ from .providers import LLMProvider, create_provider
 
 if TYPE_CHECKING:
     from .memory import SessionMemory
+
+ConfirmationDecision = Literal["approve", "reject", "ambiguous"]
+
+CONFIRMATION_SYSTEM_INSTRUCTION = (
+    "Você é um classificador estritamente conservador de segurança para confirmações de "
+    "operações críticas em um shell interativo. Analise a pergunta de confirmação e a "
+    "resposta do usuário e responda EXATAMENTE com UMA única palavra em maiúsculas:\n"
+    "- APPROVE: somente se o usuário autorizar a execução de forma clara e inequívoca.\n"
+    "- REJECT: se o usuário recusar, cancelar ou desistir da execução.\n"
+    "- AMBIGUOUS: se houver qualquer dúvida, hesitação, condição, ironia ou texto irrelevante."
+)
 
 
 class LLMClient:
@@ -178,3 +189,46 @@ class LLMClient:
             raise LLMToolingError(self._init_error or LLM_TOOLING_DEFAULT_MESSAGE)
 
         return self.provider.summarize(prompt=prompt, system_instruction=system_instruction)
+
+    def classify_confirmation(self, question: str, user_response: str) -> ConfirmationDecision:
+        """Classifica semanticamente uma resposta livre de confirmação em modo *fail-closed*.
+
+        Qualquer resposta incerta, condicional, inesperada ou falha de comunicação com o
+        provedor retorna ``"ambiguous"`` para impedir aprovações acidentais.
+
+        Args:
+            question (str): Pergunta de confirmação apresentada ao usuário.
+            user_response (str): Resposta em linguagem natural digitada pelo usuário.
+
+        Returns:
+            ConfirmationDecision: ``"approve"``, ``"reject"`` ou ``"ambiguous"``.
+        """
+        cleaned_response = user_response.strip()
+        if self.provider is None or not cleaned_response:
+            return "ambiguous"
+
+        prompt = (
+            f"Pergunta exibida ao usuário: {question}\n"
+            f"Resposta do usuário: {cleaned_response}\n"
+            "Classificação (APPROVE, REJECT ou AMBIGUOUS):"
+        )
+
+        try:
+            raw_decision = self.provider.summarize(
+                prompt=prompt,
+                system_instruction=CONFIRMATION_SYSTEM_INSTRUCTION,
+            )
+        except Exception:  # noqa: BLE001
+            # Fail-closed: erro de rede ou API nunca pode resultar em aprovação.
+            return "ambiguous"
+
+        tokens = raw_decision.strip().upper().split()
+        if not tokens:
+            return "ambiguous"
+
+        verdict = tokens[0].strip(".,!?:;\"'`")
+        if verdict == "APPROVE":
+            return "approve"
+        if verdict == "REJECT":
+            return "reject"
+        return "ambiguous"

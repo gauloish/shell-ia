@@ -50,6 +50,7 @@ class Settings(BaseSettings):
         shell_ia_memory_compaction_enabled (bool): Habilita compactação assíncrona progressiva.
         shell_ia_memory_compaction_batch_size (int): Turnos excedentes para disparar compactação.
         shell_ia_memory_max_summary_chars (int): Limite de caracteres do resumo cumulativo.
+        shell_ia_llm_validation_enabled (bool): Habilita interpretação semântica de confirmações.
     """
 
     model_config = SettingsConfigDict(
@@ -154,6 +155,10 @@ class Settings(BaseSettings):
         default=2000,
         ge=200,
         description="Limite máximo de caracteres do resumo cumulativo da sessão.",
+    )
+    shell_ia_llm_validation_enabled: bool = Field(
+        default=True,
+        description="Habilita classificação via LLM para respostas livres de confirmação.",
     )
 
     @field_validator("llm_provider", mode="before")

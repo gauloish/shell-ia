@@ -53,9 +53,14 @@ def start_loop(state: ShellState, console: Console | None = None) -> None:
         auto_suggest=AutoSuggestFromHistory(),
     )
 
-    validator = CommandValidator()
     executor = CommandExecutor()
     llm_client = LLMClient(settings=state.settings)
+    llm_validation_enabled = (
+        state.settings.shell_ia_llm_validation_enabled if state.settings is not None else True
+    )
+    validator = CommandValidator(
+        classifier=llm_client.classify_confirmation if llm_validation_enabled else None
+    )
     memory = SessionMemory.from_settings(state.settings, summarizer=llm_client.summarize)
 
     try:
