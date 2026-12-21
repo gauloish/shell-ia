@@ -81,12 +81,12 @@ class MemorySnapshot:
     recent_turns: tuple[MemoryTurn, ...]
 
 
-def render_plain_text(renderable: Any, width: int = 100) -> str:
+def render_plain_text(renderable: Any, width: int = 200) -> str:
     """Renderiza qualquer objeto Rich ou string em texto limpo sem códigos ANSI.
 
     Args:
         renderable (Any): Objeto renderizável pelo Rich (``Panel``, ``Table``, ``Syntax``, ``str``).
-        width (int, optional): Largura virtual utilizada na renderização. Padrão é ``100``.
+        width (int, optional): Largura virtual utilizada na renderização. Padrão é ``200``.
 
     Returns:
         str: Texto plano aparado sem sequências de escape ANSI.

@@ -69,7 +69,7 @@ def print_error(console: Console, message: str) -> None:
         message (str): Mensagem de erro a ser apresentada ao usuário.
     """
     grid = Table.grid(expand=False)
-    grid.add_column()
+    grid.add_column(overflow="fold")
     grid.add_row(message)
 
     panel = Panel(
@@ -99,7 +99,7 @@ def format_response(
         Panel: Painel Rich pronto para impressão.
     """
     grid = Table.grid(expand=False)
-    grid.add_column()
+    grid.add_column(overflow="fold")
 
     rows = message if isinstance(message, list) else [message]
     for row in rows:

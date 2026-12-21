@@ -51,7 +51,8 @@ class SystemInfoCommand(SafeCommand):
         table.add_row("Plataforma", platform.platform())
 
         cpu_cores = psutil.cpu_count(logical=True)
-        cpu_freq = psutil.cpu_freq()
+        cpu_freq_fn = getattr(psutil, "cpu_freq", None)
+        cpu_freq = cpu_freq_fn() if callable(cpu_freq_fn) else None
         cpu_freq_display = f"{cpu_freq.current:.0f} MHz" if cpu_freq is not None else "N/A"
 
         table.add_row("", "")
