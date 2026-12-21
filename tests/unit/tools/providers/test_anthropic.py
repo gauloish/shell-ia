@@ -103,3 +103,46 @@ def test_anthropic_provider_maps_api_error_and_network_error() -> None:
     )
     with pytest.raises(LLMToolingError, match="Erro de rede/conexão"):
         provider_net.generate("oi", "sys", _all_schemas())
+
+
+def test_anthropic_provider_sends_multi_turn_history_and_summarizes() -> None:
+    """Valida envio de histórico multi-turno em ``messages`` e ``summarize()``."""
+    from shell_ia.tools.providers.base import ConversationMessage
+
+    captured: list[dict[str, Any]] = []
+
+    def fake_create(**kwargs: Any) -> Any:
+        captured.append(kwargs)
+        return SimpleNamespace(content=[SimpleNamespace(type="text", text="  - Resumo Claude  ")])
+
+    fake_client = SimpleNamespace(messages=SimpleNamespace(create=fake_create))
+    provider = AnthropicProvider(
+        api_key="sk-ant-teste", model="claude-sonnet-4-5", client=fake_client
+    )
+
+    history = [
+        ConversationMessage(role="user", content="ls"),
+        ConversationMessage(role="assistant", content="arquivo.txt"),
+    ]
+    provider.generate("leia esse arquivo", "sistema", _all_schemas(), history=history)
+
+    assert captured[0]["messages"] == [
+        {"role": "user", "content": "ls"},
+        {"role": "assistant", "content": "arquivo.txt"},
+        {"role": "user", "content": "leia esse arquivo"},
+    ]
+
+    summary = provider.summarize("compacte", "resuma")
+    assert summary == "- Resumo Claude"
+    assert "tools" not in captured[1]
+
+    empty_client = SimpleNamespace(
+        messages=SimpleNamespace(create=lambda **kwargs: SimpleNamespace(content=[]))
+    )
+    provider_empty = AnthropicProvider(
+        api_key="sk-ant-teste",
+        model="claude-sonnet-4-5",
+        client=empty_client,
+    )
+    with pytest.raises(LLMToolingError, match="Resposta vazia"):
+        provider_empty.summarize("compacte", "resuma")

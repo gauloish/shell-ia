@@ -9,7 +9,12 @@ from rich.console import Console
 
 from shell_ia.config import LLMProviderName, Settings
 from shell_ia.state import ShellState
-from shell_ia.tools.providers.base import CommandCall, LLMProvider, ProviderResult
+from shell_ia.tools.providers.base import (
+    CommandCall,
+    ConversationMessage,
+    LLMProvider,
+    ProviderResult,
+)
 
 
 class StubValidator:
@@ -80,13 +85,16 @@ class StubProvider(LLMProvider):
         self.model = model
         self.result = result or ProviderResult()
         self.error = error
+        self.summary_reply = "- Resumo consolidado da sessão."
         self.calls: list[dict[str, Any]] = []
+        self.summary_calls: list[dict[str, str]] = []
 
     def generate(
         self,
         user_input: str,
         system_instruction: str,
         tool_schemas: list[dict[str, Any]],
+        history: list[ConversationMessage] | None = None,
     ) -> ProviderResult:
         """Registra os parâmetros recebidos e retorna o resultado ou lança o erro configurado.
 
@@ -94,6 +102,7 @@ class StubProvider(LLMProvider):
             user_input (str): Entrada do usuário.
             system_instruction (str): Instrução de sistema gerada pelo ``LLMClient``.
             tool_schemas (list[dict[str, Any]]): Schemas de ferramentas enviados.
+            history (list[ConversationMessage] | None, optional): Histórico recente.
 
         Returns:
             ProviderResult: Resultado configurado no stub.
@@ -103,11 +112,30 @@ class StubProvider(LLMProvider):
                 "user_input": user_input,
                 "system_instruction": system_instruction,
                 "tool_schemas": tool_schemas,
+                "history": history,
             }
         )
         if self.error is not None:
             raise self.error
         return self.result
+
+    def summarize(self, prompt: str, system_instruction: str) -> str:
+        """Registra chamadas de compactação e retorna o resumo configurado no stub.
+
+        Args:
+            prompt (str): Prompt de sumarização.
+            system_instruction (str): Instrução de sistema da compactação.
+
+        Returns:
+            str: Resumo configurado em ``self.summary_reply``.
+        """
+        self.summary_calls.append(
+            {
+                "prompt": prompt,
+                "system_instruction": system_instruction,
+            }
+        )
+        return self.summary_reply
 
 
 @pytest.fixture
@@ -223,4 +251,10 @@ def recording_console() -> Console:
     return Console(record=True, width=120, force_terminal=False)
 
 
-__all__ = ["CommandCall", "ProviderResult", "StubProvider", "StubValidator"]
+__all__ = [
+    "CommandCall",
+    "ConversationMessage",
+    "ProviderResult",
+    "StubProvider",
+    "StubValidator",
+]

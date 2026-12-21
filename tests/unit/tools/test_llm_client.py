@@ -85,3 +85,54 @@ def test_llm_client_captures_provider_factory_initialization_error(
 
     with pytest.raises(LLMToolingError, match="falha sdk"):
         client.get_command_calls("teste")
+
+
+def test_llm_client_injects_memory_summary_history_and_delegates_summarize(
+    sandbox_state: ShellState,
+) -> None:
+    """``LLMClient`` injeta resumo cumulativo no ``system_instruction`` e repassa ``history``."""
+    from shell_ia.tools.memory import ActionRecord, SessionMemory
+
+    stub = StubProvider(
+        result=ProviderResult(command_calls=[CommandCall("read", {"path": "nota.txt"})])
+    )
+    client = LLMClient(provider=stub)
+    memory = SessionMemory(
+        max_turns=2,
+        compaction_enabled=True,
+        compaction_batch_size=1,
+        summarizer=client.summarize,
+    )
+    try:
+        memory.record_turn(
+            source="direct",
+            user_input="touch antigo.txt",
+            actions=[ActionRecord("touch", {"path": "antigo.txt"}, status="executed")],
+        )
+        memory.record_turn(
+            source="direct",
+            user_input="touch nota.txt",
+            actions=[ActionRecord("touch", {"path": "nota.txt"}, status="executed")],
+        )
+        memory.record_turn(
+            source="direct",
+            user_input="ls",
+            actions=[
+                ActionRecord("ls", {"path": "."}, status="executed", output_excerpt="nota.txt")
+            ],
+        )
+        memory.wait_for_compaction()
+
+        client.get_command_calls("leia aquele arquivo", state=sandbox_state, memory=memory)
+
+        assert len(stub.summary_calls) == 1
+        sent = stub.calls[0]
+        assert "Resumo consolidado da sessão" in sent["system_instruction"]
+        assert sent["history"] is not None
+        assert len(sent["history"]) == 4
+    finally:
+        memory.close(wait=True)
+
+    uninitialized = LLMClient(settings=None, provider=None)
+    with pytest.raises(LLMToolingError):
+        uninitialized.summarize("prompt", "sys")

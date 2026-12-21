@@ -72,6 +72,7 @@ def test_start_loop_executes_inputs_recovers_from_unexpected_error_and_exits(
             validator: Any,
             llm_client: Any,
             user_input: str,
+            memory: Any = None,
         ) -> None:
             executed.append(user_input)
             if user_input == "comando_que_quebra":
@@ -79,10 +80,14 @@ def test_start_loop_executes_inputs_recovers_from_unexpected_error_and_exits(
             if user_input == "sair":
                 raise ShellExit()
 
+    class FakeLLM:
+        def summarize(self, prompt: str, system_instruction: str) -> str:
+            return "- resumo"
+
     monkeypatch.setattr(repl, "PromptSession", FakeSession)
     monkeypatch.setattr(repl, "CommandExecutor", FakeExecutor)
     monkeypatch.setattr(repl, "CommandValidator", lambda: object())
-    monkeypatch.setattr(repl, "LLMClient", lambda settings=None: object())
+    monkeypatch.setattr(repl, "LLMClient", lambda settings=None: FakeLLM())
 
     repl.start_loop(sandbox_state, console=recording_console)
     output = recording_console.export_text()
@@ -109,9 +114,13 @@ def test_start_loop_exits_gracefully_on_interrupt_or_eof(
         def prompt(self, *args: Any, **kwargs: Any) -> str:
             raise interrupt_exc()
 
+    class FakeLLM:
+        def summarize(self, prompt: str, system_instruction: str) -> str:
+            return "- resumo"
+
     monkeypatch.setattr(repl, "PromptSession", InterruptSession)
     monkeypatch.setattr(repl, "CommandValidator", lambda: object())
-    monkeypatch.setattr(repl, "LLMClient", lambda settings=None: object())
+    monkeypatch.setattr(repl, "LLMClient", lambda settings=None: FakeLLM())
 
     repl.start_loop(sandbox_state, console=recording_console)
     assert "Saindo..." in recording_console.export_text()

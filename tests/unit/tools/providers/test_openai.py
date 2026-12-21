@@ -145,3 +145,46 @@ def test_openai_provider_maps_api_error_and_network_error() -> None:
     provider_net = OpenAIProvider(api_key="sk-teste", model="gpt-4o-mini", client=net_client)
     with pytest.raises(LLMToolingError, match="Erro de rede/conexão"):
         provider_net.generate("oi", "sys", _all_schemas())
+
+
+def test_openai_provider_sends_multi_turn_history_and_summarizes() -> None:
+    """Valida envio de histórico multi-turno em ``messages`` e ``summarize()``."""
+    from shell_ia.tools.providers.base import ConversationMessage
+
+    captured: list[dict[str, Any]] = []
+
+    def fake_create(**kwargs: Any) -> Any:
+        captured.append(kwargs)
+        msg = SimpleNamespace(tool_calls=None, content="  - Resumo OpenAI  ")
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
+
+    fake_client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=fake_create))
+    )
+    provider = OpenAIProvider(api_key="sk-teste", model="gpt-4o-mini", client=fake_client)
+
+    history = [
+        ConversationMessage(role="user", content="pwd"),
+        ConversationMessage(role="assistant", content="CWD: /home/user"),
+    ]
+    provider.generate("liste aqui", "sistema", _all_schemas(), history=history)
+
+    assert captured[0]["messages"] == [
+        {"role": "system", "content": "sistema"},
+        {"role": "user", "content": "pwd"},
+        {"role": "assistant", "content": "CWD: /home/user"},
+        {"role": "user", "content": "liste aqui"},
+    ]
+
+    summary = provider.summarize("compacte", "resuma")
+    assert summary == "- Resumo OpenAI"
+    assert "tools" not in captured[1]
+
+    empty_client = SimpleNamespace(
+        chat=SimpleNamespace(
+            completions=SimpleNamespace(create=lambda **kwargs: SimpleNamespace(choices=[]))
+        )
+    )
+    provider_empty = OpenAIProvider(api_key="sk-teste", model="gpt-4o-mini", client=empty_client)
+    with pytest.raises(LLMToolingError, match="Resposta vazia"):
+        provider_empty.summarize("compacte", "resuma")

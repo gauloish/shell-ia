@@ -20,6 +20,12 @@ _ENV_VARS_TO_CLEAR = (
     "SHELL_IA_PING_TIMEOUT",
     "SHELL_IA_MAX_FILE_SIZE_MB",
     "SHELL_IA_HISTORY_FILE",
+    "SHELL_IA_MEMORY_ENABLED",
+    "SHELL_IA_MEMORY_MAX_TURNS",
+    "SHELL_IA_MEMORY_MAX_OUTPUT_CHARS",
+    "SHELL_IA_MEMORY_COMPACTION_ENABLED",
+    "SHELL_IA_MEMORY_COMPACTION_BATCH_SIZE",
+    "SHELL_IA_MEMORY_MAX_SUMMARY_CHARS",
 )
 
 
@@ -205,3 +211,31 @@ def test_resolved_history_file_expands_tilde(
 
     settings = load_settings(env_file=None)
     assert settings.resolved_history_file == tmp_path / "meu_historico"
+
+
+def test_load_settings_memory_defaults_and_validation(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Valida valores padrão e restrições das variáveis de memória por sessão."""
+    _clear_env(monkeypatch)
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-valida")
+
+    defaults = load_settings(env_file=None)
+    assert defaults.shell_ia_memory_enabled is True
+    assert defaults.shell_ia_memory_max_turns == 10
+    assert defaults.shell_ia_memory_max_output_chars == 1500
+    assert defaults.shell_ia_memory_compaction_enabled is True
+    assert defaults.shell_ia_memory_compaction_batch_size == 5
+    assert defaults.shell_ia_memory_max_summary_chars == 2000
+
+    monkeypatch.setenv("SHELL_IA_MEMORY_MAX_TURNS", "0")
+    monkeypatch.setenv("SHELL_IA_MEMORY_MAX_OUTPUT_CHARS", "50")
+    monkeypatch.setenv("SHELL_IA_MEMORY_COMPACTION_BATCH_SIZE", "0")
+    monkeypatch.setenv("SHELL_IA_MEMORY_MAX_SUMMARY_CHARS", "50")
+
+    with pytest.raises(ConfigurationError) as exc_info:
+        load_settings(env_file=None)
+
+    msg = exc_info.value.message
+    assert "SHELL_IA_MEMORY_MAX_TURNS" in msg
+    assert "SHELL_IA_MEMORY_MAX_OUTPUT_CHARS" in msg
+    assert "SHELL_IA_MEMORY_COMPACTION_BATCH_SIZE" in msg
+    assert "SHELL_IA_MEMORY_MAX_SUMMARY_CHARS" in msg

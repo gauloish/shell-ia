@@ -108,3 +108,69 @@ def test_end_to_end_mixed_direct_commands_and_rejected_destructive_action(
     # 3. Comando direto de busca confirma que o arquivo permanece íntegro.
     executor.execute(sandbox_state, recording_console, approve, llm_client, "find *.txt dados")  # type: ignore[arg-type]
     assert "importante.txt" in recording_console.export_text()
+
+
+@pytest.mark.integration
+def test_end_to_end_session_memory_with_direct_commands_and_async_compaction(
+    sandbox_state: ShellState,
+    recording_console: Console,
+) -> None:
+    """Fluxo multi-turno integrando comandos diretos, histórico no LLM e compactação assíncrona."""
+    from shell_ia.tools.memory import SessionMemory
+
+    provider = StubProvider(
+        provider_name="gemini",
+        model="gemini-2.5-flash",
+        result=ProviderResult(command_calls=[CommandCall("read", {"path": "notas.txt"})]),
+    )
+    provider.summary_reply = "- Criou arquivos e navegou na sandbox."
+
+    llm_client = LLMClient(provider=provider)
+    executor = CommandExecutor()
+    approve = StubValidator(answer=True)
+    memory = SessionMemory(
+        max_turns=2,
+        compaction_enabled=True,
+        compaction_batch_size=2,
+        summarizer=llm_client.summarize,
+    )
+
+    try:
+        # 4 comandos diretos -> 2 na janela recente + 2 excedentes disparam compactação assíncrona.
+        executor.execute(
+            sandbox_state, recording_console, approve, llm_client, "touch a.txt", memory=memory
+        )  # type: ignore[arg-type]
+        executor.execute(
+            sandbox_state, recording_console, approve, llm_client, "touch b.txt", memory=memory
+        )  # type: ignore[arg-type]
+        executor.execute(
+            sandbox_state,
+            recording_console,
+            approve,  # type: ignore[arg-type]
+            llm_client,
+            'write notas.txt "conteúdo lembrado"',
+            memory=memory,
+        )
+        executor.execute(sandbox_state, recording_console, approve, llm_client, "ls", memory=memory)  # type: ignore[arg-type]
+
+        memory.wait_for_compaction()
+
+        # Agora o usuário faz uma pergunta em linguagem natural referenciando o que acabou de criar.
+        executor.execute(
+            sandbox_state,
+            recording_console,
+            approve,  # type: ignore[arg-type]
+            llm_client,
+            "leia aquele arquivo de notas",
+            memory=memory,
+        )
+
+        assert len(provider.summary_calls) == 1
+        assert len(provider.calls) == 1
+        sent = provider.calls[0]
+        assert "Criou arquivos e navegou na sandbox." in sent["system_instruction"]
+        assert sent["history"] is not None
+        assert any("notas.txt" in msg.content for msg in sent["history"])
+        assert "conteúdo lembrado" in recording_console.export_text()
+    finally:
+        memory.close(wait=True)

@@ -91,3 +91,40 @@ def test_gemini_provider_maps_api_error_and_network_error() -> None:
 
     with pytest.raises(LLMToolingError, match="Erro de rede/conexão"):
         provider_net.generate("oi", "sys", _all_schemas())
+
+
+def test_gemini_provider_sends_multi_turn_history_and_summarizes() -> None:
+    """Valida envio de histórico multi-turno (``user``/``model``) e ``summarize()``."""
+    from shell_ia.tools.providers.base import ConversationMessage
+
+    captured: list[dict[str, Any]] = []
+
+    def fake_generate_content(**kwargs: Any) -> Any:
+        captured.append(kwargs)
+        return SimpleNamespace(function_calls=None, text="  - Resumo Gemini  ")
+
+    fake_client = SimpleNamespace(models=SimpleNamespace(generate_content=fake_generate_content))
+    provider = GeminiProvider(api_key="chave", model="gemini-2.5-flash", client=fake_client)
+
+    history = [
+        ConversationMessage(role="user", content="ls"),
+        ConversationMessage(role="assistant", content="[comando direto] ls({}) -> executed"),
+    ]
+    provider.generate("leia o arquivo", "sys", _all_schemas(), history=history)
+
+    contents = captured[0]["contents"]
+    assert len(contents) == 3
+    assert [c.role for c in contents] == ["user", "model", "user"]
+
+    summary = provider.summarize("compacte isso", "resuma")
+    assert summary == "- Resumo Gemini"
+    assert captured[1]["config"].tools is None
+
+    empty_client = SimpleNamespace(
+        models=SimpleNamespace(
+            generate_content=lambda **kwargs: SimpleNamespace(function_calls=None, text="  ")
+        )
+    )
+    provider_empty = GeminiProvider(api_key="chave", model="gemini-2.5-flash", client=empty_client)
+    with pytest.raises(LLMToolingError, match="Resposta vazia"):
+        provider_empty.summarize("compacte", "resuma")
