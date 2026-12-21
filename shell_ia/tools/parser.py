@@ -1,8 +1,9 @@
 """Parser de linha de comando não-destrutivo utilizado para detecção de comandos diretos."""
 
 import argparse
+import inspect
 import shlex
-from typing import NoReturn
+from typing import Any, NoReturn
 
 from shell_ia.core.exceptions import ShellCLIError
 
@@ -22,7 +23,16 @@ class CommandParser(argparse.ArgumentParser):
             prog (str | None, optional): Nome do comando exibido em mensagens internas.
                 Padrão é ``None``.
         """
-        super().__init__(prog=prog, add_help=False, exit_on_error=False)
+        kwargs: dict[str, Any] = {
+            "prog": prog,
+            "add_help": False,
+            "exit_on_error": False,
+        }
+        # Python 3.14+ habilita cores ANSI por padrão em format_usage(), quebrando alinhamento Rich.
+        if "color" in inspect.signature(argparse.ArgumentParser.__init__).parameters:
+            kwargs["color"] = False
+
+        super().__init__(**kwargs)
 
     def error(self, message: str) -> NoReturn:
         """Converte qualquer erro de parsing do ``argparse`` em ``ShellCLIError``.

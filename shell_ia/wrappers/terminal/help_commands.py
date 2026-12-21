@@ -4,6 +4,7 @@ from rich import box
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from shell_ia.core.command import BaseCommand, SafeCommand
 from shell_ia.core.exceptions import ShellIAError
@@ -117,7 +118,8 @@ class HelpCommand(SafeCommand):
         """
         schema = command.get_tool_schema()
         description = str(schema.get("description") or "Sem descrição.").strip()
-        usage = command.parser.format_usage().removeprefix("usage:").strip()
+        raw_usage = Text.from_ansi(command.parser.format_usage()).plain
+        usage = raw_usage.strip().removeprefix("usage:").strip()
         safety_label = (
             style_text("Seguro (execução imediata)", "green")
             if command.is_safe()

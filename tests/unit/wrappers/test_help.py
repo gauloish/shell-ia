@@ -37,8 +37,14 @@ def test_help_detail_shows_parameters_for_command_with_args_and_without_args(
     assert "Ajuda: grep" in grep_output
     assert "Busca" in grep_output
     assert "Seguro" in grep_output
+    assert "Uso CLI: grep" in grep_output
+    assert "usage:" not in grep_output
+    assert "\x1b[" not in grep_output
     assert "pattern" in grep_output
     assert "recursive" in grep_output
+
+    panel_lines = [line for line in grep_output.splitlines() if line.strip()]
+    assert len({len(line) for line in panel_lines}) == 1
 
     console_pwd = Console(record=True, width=240, force_terminal=False)
     cmd.execute(sandbox_state, console_pwd, command_name="pwd")
