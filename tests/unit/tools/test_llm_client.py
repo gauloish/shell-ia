@@ -1,0 +1,87 @@
+"""Testes unitários para a fachada agnóstica ``LLMClient``."""
+
+from collections.abc import Callable
+
+import pytest
+
+from shell_ia.config import Settings
+from shell_ia.core.exceptions import LLMToolingError, LLMToolingResponse
+from shell_ia.core.registry import COMMAND_MAP
+from shell_ia.state import ShellState
+from shell_ia.tools.llm_client import LLMClient
+from tests.conftest import CommandCall, ProviderResult, StubProvider
+
+
+def test_llm_client_delegates_to_injected_provider_with_session_context(
+    sandbox_state: ShellState,
+) -> None:
+    """Fachada envia contexto da sessão, todos os 18 schemas e normaliza ``CommandCall``."""
+    stub = StubProvider(
+        provider_name="openai",
+        model="gpt-4o-mini",
+        result=ProviderResult(
+            command_calls=[
+                CommandCall(command_name="pwd", arguments={}),
+                CommandCall(command_name="ls", arguments={"path": ".", "detailed": True}),
+            ]
+        ),
+    )
+    client = LLMClient(provider=stub)
+
+    assert client.provider_name == "openai"
+    assert client.model == "gpt-4o-mini"
+
+    calls = client.get_command_calls("liste tudo com detalhes", state=sandbox_state)
+
+    assert calls == [
+        {"command_name": "pwd", "arguments": {}},
+        {"command_name": "ls", "arguments": {"path": ".", "detailed": True}},
+    ]
+    assert len(stub.calls) == 1
+    sent = stub.calls[0]
+    assert sent["user_input"] == "liste tudo com detalhes"
+    assert str(sandbox_state.cwd) in sent["system_instruction"]
+    assert str(sandbox_state.home) in sent["system_instruction"]
+    assert {schema["name"] for schema in sent["tool_schemas"]} == set(COMMAND_MAP.keys())
+
+
+def test_llm_client_raises_tooling_response_on_text_only_reply() -> None:
+    """Quando o provedor retorna apenas texto livre, lança ``LLMToolingResponse``."""
+    stub = StubProvider(result=ProviderResult(text="Posso ajudar com comandos de arquivo."))
+    client = LLMClient(provider=stub)
+
+    with pytest.raises(LLMToolingResponse, match="Posso ajudar"):
+        client.get_command_calls("quem é você?")
+
+
+def test_llm_client_raises_tooling_error_on_empty_result_or_uninitialized_provider() -> None:
+    """Resposta vazia do provedor ou ausência de provedor devem lançar ``LLMToolingError``."""
+    empty_client = LLMClient(provider=StubProvider(result=ProviderResult()))
+    with pytest.raises(LLMToolingError, match="não conseguiu processar"):
+        empty_client.get_command_calls("???")
+
+    uninitialized_client = LLMClient(settings=None, provider=None)
+    assert uninitialized_client.model is None
+    assert uninitialized_client.provider_name is None
+    with pytest.raises(LLMToolingError):
+        uninitialized_client.get_command_calls("oi")
+
+
+def test_llm_client_captures_provider_factory_initialization_error(
+    make_settings: Callable[..., Settings],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Se ``create_provider`` falhar na inicialização, o erro fica retido até o uso."""
+    from shell_ia.tools import llm_client as llm_module
+
+    monkeypatch.setattr(
+        llm_module,
+        "create_provider",
+        lambda settings: (_ for _ in ()).throw(RuntimeError("falha sdk")),
+    )
+
+    client = LLMClient(settings=make_settings(provider="gemini"))
+    assert client.provider is None
+
+    with pytest.raises(LLMToolingError, match="falha sdk"):
+        client.get_command_calls("teste")
